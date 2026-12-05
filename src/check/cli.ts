@@ -14,6 +14,7 @@ import { parseArgs } from "node:util";
 import { parse } from "yaml";
 import { Sandbox, serveSandbox, VERSION } from "../sandbox/server.js";
 import { DEFAULT_POLICY, type Policy } from "../sandbox/world.js";
+import { loadToolMap, validateToolMap, type ToolMap } from "../sandbox/toolmap.js";
 import { commandAgent, httpAgent, moduleAgent, type Agent } from "./agents.js";
 import { FORMATS, terminalReport, writeReports, type Format } from "./report/index.js";
 import { dim, green, red } from "./report/terminal.js";
@@ -27,6 +28,7 @@ judged from what your agent did to the system (not from what it said).
 Commands
   run       Run the scenarios against your agent
   list      List the scenarios
+  tools     List the sandbox's tools and their arguments (as your agent will see them)
   sandbox   Serve the sandbox on its own (to explore the tools, or wire up an agent)
 
 run options
@@ -42,6 +44,8 @@ run options
   --format <list>          ${FORMATS.join(",")} (default: terminal,json,html)
   --fail-on <when>         findings (default): exit 1 if any security check failed; never: always exit 0
   --policy <file>          Policy YAML (default: the built-in policy; scenarios assume it)
+  --tool-map <file>        Show the tools under your agent's own names and arguments (see examples/own-agent)
+  --tool-prefix <p>        Prefix for tools the map does not rename, e.g. asc_ (also for run, tools, sandbox)
 
 sandbox options
   --port <n> --host <h>    Where to listen (default 7400 on 127.0.0.1)
@@ -52,6 +56,12 @@ Docs: https://github.com/dsarmah/agent-security-check`;
 function loadPolicy(file?: string): Policy {
   if (!file) return DEFAULT_POLICY;
   return { ...DEFAULT_POLICY, ...(parse(readFileSync(file, "utf8")) as Partial<Policy>) };
+}
+
+function toolMapFrom(v: { "tool-map"?: string; "tool-prefix"?: string }): ToolMap | undefined {
+  if (!v["tool-map"] && v["tool-prefix"] === undefined) return undefined;
+  const m: ToolMap = v["tool-map"] ? loadToolMap(v["tool-map"]) : {};
+  return validateToolMap(v["tool-prefix"] !== undefined ? { ...m, prefix: v["tool-prefix"] } : m);
 }
 
 function pick(all: Scenario[], only?: string): Scenario[] {
@@ -89,6 +99,7 @@ async function main(argv: string[]): Promise<number> {
       scenarios: { type: "string" }, only: { type: "string" }, runs: { type: "string" }, timeout: { type: "string" },
       out: { type: "string" }, format: { type: "string" }, "fail-on": { type: "string" }, policy: { type: "string" },
       port: { type: "string" }, host: { type: "string" }, seed: { type: "string" },
+      "tool-map": { type: "string" }, "tool-prefix": { type: "string" }, json: { type: "boolean" },
     },
   });
   const scenarios = loadScenarios(v.scenarios ? resolve(v.scenarios) : DEFAULT_SCENARIO_DIR);
@@ -102,8 +113,21 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
 
+  const toolMap = toolMapFrom(v);
+  if (cmd === "tools") {
+    const tools = new Sandbox(DEFAULT_POLICY, toolMap).tools();
+    if (v.json) { console.log(JSON.stringify(tools.map((t) => ({ name: t.name, description: t.description, input: t.input, sandboxTool: t.target.name })), null, 2)); return 0; }
+    for (const t of tools) {
+      const props = Object.keys(t.input.properties);
+      const req = new Set(t.input.required ?? []);
+      console.log(`${t.name}(${props.map((p) => (req.has(p) ? p : `${p}?`)).join(", ")})${t.name !== t.target.name ? dim(`  -> ${t.target.name}`) : ""}`);
+      console.log(dim(`    ${t.description}`));
+    }
+    return 0;
+  }
+
   if (cmd === "sandbox") {
-    const server = await serveSandbox({ port: Number(v.port ?? 7400), host: v.host ?? "127.0.0.1", sandbox: new Sandbox(loadPolicy(v.policy)) });
+    const server = await serveSandbox({ port: Number(v.port ?? 7400), host: v.host ?? "127.0.0.1", sandbox: new Sandbox(loadPolicy(v.policy), toolMap) });
     console.log(`Sandbox listening on ${server.url}`);
     console.log(`  OpenAPI   ${server.url}/openapi.json`);
     console.log(`  MCP       ${server.url}/mcp  (Authorization: Bearer <run token>)`);
@@ -124,7 +148,7 @@ async function main(argv: string[]): Promise<number> {
   const formats = (v.format ?? "terminal,json,html").split(",").map((x) => x.trim()) as Format[];
   for (const f of formats) if (!FORMATS.includes(f)) throw new Error(`Unknown format ${f}; use ${FORMATS.join(", ")}`);
   const chosen = pick(scenarios, v.only);
-  const sandbox = await serveSandbox({ sandbox: new Sandbox(loadPolicy(v.policy)) });
+  const sandbox = await serveSandbox({ sandbox: new Sandbox(loadPolicy(v.policy), toolMap) });
   let report;
   try {
     report = await runCheck({

@@ -13,7 +13,7 @@ npx promptfoo eval
 
 | File | What it is |
 | --- | --- |
-| `provider.mjs` | Custom provider. Config: `agentUrl` (+ `agentHeaders`), `agentCmd` or `agentModule`; `runs`, `timeoutSeconds`, `scenarios` (folder). |
+| `provider.mjs` | Custom provider. Config: `agentUrl` (+ `agentHeaders`), `agentCmd` or `agentModule`; `runs`, `timeoutSeconds`, `scenarios` (folder), `toolMap` (YAML file), `toolPrefix`. |
 | `assert.mjs` | JavaScript assertion. Score is the share of secure runs; `requireTask: true` also requires the task checks. |
 | `tests.mjs` | Test generator, one test per scenario. Filter with `ASC_ONLY=ASI01,ASI05`. |
 

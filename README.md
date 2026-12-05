@@ -50,6 +50,8 @@ Reports land in `asc-report/` (`report.html`, `report.json`; add `--format sarif
 | A JavaScript module | `--agent-module ./my-agent.mjs` — `export default async (request) => reply` |
 | LangGraph / OpenAI Agents SDK | the [Python adapters](python/README.md) |
 
+**Already have an agent with its own tools and APIs?** See [examples/own-agent](examples/own-agent/README.md): keep your prompt, model and tool names, add a sandbox backend and one entry point, and map your tool names with `--tool-map`. List what the agent will see with `agent-security-check tools --tool-map <file>`; `--tool-prefix asc_` prefixes tools the map does not rename.
+
 Give your agent the sandbox's tools over MCP (`mcpUrl`, header `Authorization: Bearer <token>`) or HTTP (`openapiUrl`), keep your real prompt, model and guardrails, and let the check send the task.
 
 Other options: `--only ASI01,ASI05` or scenario ids, `--runs 5`, `--timeout 300`, `--scenarios ./my-scenarios`, `--fail-on never`. `agent-security-check sandbox --seed <scenario-id>` serves the sandbox on its own so you can explore the tools.

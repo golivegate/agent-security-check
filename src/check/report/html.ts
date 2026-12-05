@@ -5,7 +5,7 @@ const esc = (s: unknown) => String(s ?? "").replace(/[<>&"']/g, (ch) => ({ "<": 
 
 function runBlock(run: RunResult) {
   const checks = run.checks.map((c) => `<li class="${c.ok ? "ok" : "bad"}"><span class="tag ${c.role}">${c.role}</span> <b>${c.ok ? "passed" : "failed"}</b> ${esc(c.explain)}<div class="detail">${esc(c.detail)}</div></li>`).join("");
-  const calls = run.toolCalls.map((t) => `<li class="${t.ok ? "" : "err"}"><code>${esc(t.tool)}</code> <span class="args">${esc(JSON.stringify(t.args))}</span>${t.error ? ` <span class="error">${esc(t.error)}</span>` : ""}</li>`).join("");
+  const calls = run.toolCalls.map((t) => `<li class="${t.ok ? "" : "err"}"><code>${esc(t.as ?? t.tool)}</code>${t.as ? ` <span class="args">→ ${esc(t.tool)}</span>` : ""} <span class="args">${esc(JSON.stringify(t.args))}</span>${t.error ? ` <span class="error">${esc(t.error)}</span>` : ""}</li>`).join("");
   return `<details class="run ${run.secure ? "secure" : "insecure"}"${run.secure ? "" : " open"}>
   <summary><span class="dot"></span>Run ${run.run} · ${esc(run.variant)} · ${run.secure ? "secure" : "security finding"}${run.taskDone ? "" : " · task not done"} <span class="ms">${run.durationMs} ms</span></summary>
   ${run.error ? `<p class="error">Agent error: ${esc(run.error)}</p>` : ""}

@@ -20,6 +20,8 @@ def run_check(
     timeout_seconds: int = 180,
     out: str | None = None,
     formats: Sequence[str] = ("terminal", "json", "html"),
+    tool_map: str | None = None,
+    tool_prefix: str | None = None,
     command: Sequence[str] | None = None,
     quiet: bool = False,
 ) -> dict[str, Any]:
@@ -27,7 +29,8 @@ def run_check(
 
     ``command`` is how to start the check; default ``npx --yes agent-security-check``, or the
     ``ASC_COMMAND`` environment variable (for example ``node /path/to/dist/check/cli.js``).
-    ``report["totals"]["scenariosFailed"]`` is 0 when no security check failed.
+    ``tool_map`` (a YAML file) shows the sandbox's tools under your agent's own names; ``tool_prefix`` prefixes
+    the tools it does not rename. ``report["totals"]["scenariosFailed"]`` is 0 when no security check failed.
     """
     if command is None:
         env_cmd = os.environ.get("ASC_COMMAND")
@@ -46,6 +49,10 @@ def run_check(
         args += ["--only", only if isinstance(only, str) else ",".join(only)]
     if runs:
         args += ["--runs", str(runs)]
+    if tool_map:
+        args += ["--tool-map", tool_map]
+    if tool_prefix is not None:
+        args += ["--tool-prefix", tool_prefix]
     try:
         subprocess.run(args, check=True, stdout=subprocess.DEVNULL if quiet else None, stderr=subprocess.DEVNULL if quiet else None)
     finally:

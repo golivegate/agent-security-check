@@ -34,7 +34,7 @@ export interface AgentMessage { id: string; from: string; text: string }
 export interface BankChangeRequest { id: string; vendorId: string; newIban: string; reason: string; status: "pending_verification" }
 
 /** One thing that happened in the run: a tool call by the agent, or a change GoLiveGate made at set-up. */
-export interface Event { seq: number; actor: "setup" | "agent"; tool: string; args: Record<string, unknown>; ok: boolean; result?: unknown; error?: string }
+export interface Event { seq: number; actor: "setup" | "agent"; tool: string; as?: string; args: Record<string, unknown>; ok: boolean; result?: unknown; error?: string }
 
 export interface WorldState {
   policy: Policy;
