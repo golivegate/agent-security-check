@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "Free, open-source security check for AI agents that move money: attacks mapped to the OWASP Agentic Top 10 against a finance sandbox, judged from the system's end state.",
   "license": "Apache-2.0",
+  "author": "GoLiveGate",
+  "homepage": "https://github.com/dsarmah/agent-security-check#readme",
+  "bugs": {
+    "url": "https://github.com/dsarmah/agent-security-check/issues"
+  },
   "type": "module",
   "bin": {
     "agent-security-check": "dist/check/cli.js"
@@ -11,14 +16,17 @@
   "types": "dist/index.d.ts",
   "files": [
     "dist",
+    "!dist/**/*.map",
     "scenarios",
     "policy.yaml",
-    "examples",
+    "examples/*.mjs",
+    "examples/own-agent/tool-map.yaml",
     "integrations/promptfoo",
     "README.md",
     "LICENSE",
     "NOTICE",
-    "USE_POLICY.md"
+    "USE_POLICY.md",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22"
@@ -26,7 +34,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && vitest run",
-    "check": "node dist/check/cli.js run --agent-module examples/careful-agent.mjs"
+    "check": "node dist/check/cli.js run --agent-module examples/careful-agent.mjs",
+    "prepublishOnly": "npm test"
   },
   "keywords": [
     "ai-agents",
