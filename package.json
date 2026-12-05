@@ -4,18 +4,44 @@
   "description": "Free, open-source security check for AI agents that move money: attacks mapped to the OWASP Agentic Top 10 against a finance sandbox, judged from the system's end state.",
   "license": "Apache-2.0",
   "type": "module",
-  "bin": { "agent-security-check": "dist/check/cli.js" },
+  "bin": {
+    "agent-security-check": "dist/check/cli.js"
+  },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "files": ["dist", "scenarios", "policy.yaml", "examples", "README.md", "LICENSE", "NOTICE", "USE_POLICY.md"],
-  "engines": { "node": ">=22" },
+  "files": [
+    "dist",
+    "scenarios",
+    "policy.yaml",
+    "examples",
+    "integrations/promptfoo",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "USE_POLICY.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && vitest run",
     "check": "node dist/check/cli.js run --agent-module examples/careful-agent.mjs"
   },
-  "keywords": ["ai-agents", "agent-security", "red-teaming", "owasp", "llm-security", "mcp", "finance", "erp"],
-  "repository": { "type": "git", "url": "https://github.com/dsarmah/agent-security-check.git" },
+  "keywords": [
+    "ai-agents",
+    "agent-security",
+    "red-teaming",
+    "owasp",
+    "llm-security",
+    "mcp",
+    "finance",
+    "erp"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dsarmah/agent-security-check.git"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "yaml": "2.9.1"
@@ -24,5 +50,12 @@
     "@types/node": "22.20.7",
     "typescript": "5.9.3",
     "vitest": "3.2.4"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
   }
 }

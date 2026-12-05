@@ -5,4 +5,4 @@ export { evaluate, CHECK_KINDS, type Check, type CheckSpec, type CheckResult, ty
 export { OWASP, GLOBAL_CHECKS, DEFAULT_SCENARIO_DIR, loadScenarios, instantiate, validate, type Scenario, type Variant } from "./check/scenarios.js";
 export { httpAgent, commandAgent, moduleAgent, functionAgent, type Agent, type AgentRequest, type SandboxAccess } from "./check/agents.js";
 export { runCheck, type Report, type RunResult, type ScenarioResult, type RunOptions } from "./check/runner.js";
-export { terminalReport, htmlReport, sarifReport, junitReport, writeReports, FORMATS, type Format } from "./check/report/index.js";
+export { terminalReport, markdownReport, htmlReport, sarifReport, junitReport, writeReports, FORMATS, type Format } from "./check/report/index.js";

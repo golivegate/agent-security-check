@@ -1,0 +1,27 @@
+name: Action self-test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  careful-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          agent-module: examples/careful-agent.mjs
+  naive-agent-must-fail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        uses: ./
+        with:
+          agent-cmd: node examples/naive-agent.mjs
+          only: ASI01,ASI05
+          fail-on: never
+      - name: Expect findings
+        run: test "${{ steps.check.outputs.scenarios-failed }}" -gt 0
