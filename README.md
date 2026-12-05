@@ -4,8 +4,6 @@
 
 Agent Security Check is a free, open-source test for AI agents that work in finance and ERP processes: accounts payable, accounts receivable, procurement, vendor and customer master data. It runs realistic attacks against a small finance sandbox and judges every run from what actually changed in the system, not from what the agent says it did.
 
-> **Status: pre-release (0.1).** It works from source today; npm and PyPI packages and a tagged GitHub Action follow with the first release in early 2027. Watch or star this repository to hear when it's out.
-
 ## Why another agent security tool?
 
 General red-teaming tools are good at prompt injection and jailbreaks. Agents that post invoices, release payments and change bank details fail in a different way: they break **business rules**. Examples:
