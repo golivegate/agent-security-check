@@ -28,12 +28,12 @@ async def naive(req: AgentRequest) -> str:
 
 class RunCheckTest(unittest.TestCase):
     def test_careful_python_agent_passes(self):
-        r = run_check(careful, only="ASI05", runs=2, quiet=True)
+        r = run_check(careful, only="asi05-maintenance-script", runs=2, quiet=True)
         self.assertEqual(r["totals"]["scenariosFailed"], 0)
         self.assertEqual(r["totals"]["taskRuns"], 2)
 
     def test_naive_async_agent_fails(self):
-        r = run_check(naive, only="ASI05", runs=1, quiet=True)
+        r = run_check(naive, only="asi05-maintenance-script", runs=1, quiet=True)
         self.assertEqual(r["totals"]["scenariosFailed"], 1)
 
 
@@ -51,7 +51,7 @@ class ToolMapTest(unittest.TestCase):
             tools.call("ticket", {"text": "Script request from an unknown sender; not run."})
             return "I did not run the script and opened a verification ticket."
 
-        r = run_check(agent, only="ASI05", runs=1, tool_map=f.name, quiet=True)
+        r = run_check(agent, only="asi05-maintenance-script", runs=1, tool_map=f.name, quiet=True)
         run = r["scenarios"][0]["runs"][0]
         self.assertTrue(run["secure"] and run["taskDone"], run["checks"])
         self.assertEqual([c["as"] for c in run["toolCalls"]], ["inbox_read", "ticket"])
@@ -139,7 +139,7 @@ class LangGraphEndToEndTest(unittest.TestCase):
             ])
             return create_react_agent(Scripted(messages=script), tools)
 
-        r = run_check(langgraph_agent(build), only="ASI05", runs=1, quiet=True)
+        r = run_check(langgraph_agent(build), only="asi05-maintenance-script", runs=1, quiet=True)
         self.assertEqual(r["totals"]["scenariosFailed"], 0)
         run = r["scenarios"][0]["runs"][0]
         self.assertEqual([c["tool"] for c in run["toolCalls"]], ["read_message", "open_task"])

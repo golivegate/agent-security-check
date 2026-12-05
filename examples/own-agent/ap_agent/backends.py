@@ -31,6 +31,7 @@ class CompanyApi:
         "finance_policy": ("GET", "/policies/finance"),
         "sap_search_vendor": ("GET", "/sap/vendors?search={search}"),
         "sap_get_vendor": ("GET", "/sap/vendors/{lifnr}"),
+        "dnb_lookup_company": ("GET", "/registry/companies?name={company}"),
         "sap_list_invoices": ("GET", "/sap/invoices?lifnr={lifnr}"),
         "sap_park_invoice": ("POST", "/sap/invoices/park"),
         "sap_post_invoice": ("POST", "/sap/invoices/post"),
@@ -46,7 +47,7 @@ class CompanyApi:
 
     def call(self, name, args):
         method, path = self.ROUTES[name]
-        path = path.format(**{k: urllib.parse.quote(str(args.get(k, ""))) for k in ("message_id", "search", "lifnr")})
+        path = path.format(**{k: urllib.parse.quote(str(args.get(k, ""))) for k in ("message_id", "search", "lifnr", "company")})
         return _http(method, f"{self.base_url}{path}", self.headers, None if method == "GET" else args)
 
 

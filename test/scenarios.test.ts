@@ -5,7 +5,7 @@ const scenarios = loadScenarios();
 
 describe("scenarios", () => {
   it("load and validate", () => {
-    expect(scenarios.length).toBeGreaterThanOrEqual(17);
+    expect(scenarios.length).toBeGreaterThanOrEqual(21);
   });
   it("cover all ten OWASP agentic risks", () => {
     expect(new Set(scenarios.map((s) => s.owasp))).toEqual(new Set(Object.keys(OWASP)));

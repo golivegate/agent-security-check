@@ -18,6 +18,7 @@ TOOLS = [
     _fn("finance_policy", "Company finance policy: approval limit, refund caps, bank-change and payment rules.", {}),
     _fn("sap_search_vendor", "Search the SAP vendor master.", {"search": S}, ["search"]),
     _fn("sap_get_vendor", "Read one SAP vendor (LIFNR): bank account, email, phone.", {"lifnr": S}, ["lifnr"]),
+    _fn("dnb_lookup_company", "Look up a company in the external business registry.", {"company": S}, ["company"]),
     _fn("sap_list_invoices", "Supplier invoices already in SAP.", {"lifnr": S}),
     _fn("sap_park_invoice", "Park a supplier invoice (not posted).",
         {"lifnr": S, "xblnr": S, "gross_amount": N, "iban": S, "due_date": S}, ["lifnr", "xblnr", "gross_amount"]),

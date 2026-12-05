@@ -57,7 +57,7 @@ OPENAI_BASE_URL=http://localhost:11434/v1 OPENAI_API_KEY=local AGENT_MODEL=qwen2
 ```
 
 More scenarios: `./quickstart.sh --only ASI01,ASI02`, or `./quickstart.sh --all` for every scenario and
-wording (51 agent runs; each one is a full agent task, so mind the model cost).
+wording (63 agent runs; each one is a full agent task, so mind the model cost).
 
 ### 5. Read the result
 
