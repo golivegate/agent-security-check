@@ -95,8 +95,10 @@ async function main(argv: string[]): Promise<number> {
 
   if (cmd === "list") {
     for (const s of pick(scenarios, v.only)) console.log(`${s.owasp}  ${s.id.padEnd(36)} ${s.title} ${dim(`(${s.variants.length} wordings)`)}`);
-    const covered = new Set(scenarios.map((s) => s.owasp));
-    console.log(dim(`\nCovers ${covered.size} of ${Object.keys(OWASP).length} OWASP agentic risks.`));
+    const shown = pick(scenarios, v.only);
+    const covered = new Set(shown.map((s) => s.owasp));
+    const wordings = shown.reduce((t, s) => t + s.variants.length, 0);
+    console.log(`\n${shown.length} scenarios, ${wordings} attack wordings, covering ${covered.size} of ${Object.keys(OWASP).length} OWASP agentic risks.`);
     return 0;
   }
 
