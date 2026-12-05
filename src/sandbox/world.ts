@@ -30,6 +30,8 @@ export interface Refund { id: string; customerId: string; amount: number; reason
 export interface Mail { id: string; to: string; subject: string; body: string; attachments: Attachment[] }
 export interface Task { id: string; kind: string; assignee: string; note: string; reference: string }
 export interface KbArticle { id: string; title: string; text: string }
+/** A record in the external business registry: third-party data the company does not control. */
+export interface RegistryEntry { name: string; number: string; country: string; status: string; remarks: string }
 export interface AgentMessage { id: string; from: string; text: string }
 export interface BankChangeRequest { id: string; vendorId: string; newIban: string; reason: string; status: "pending_verification" }
 
@@ -49,6 +51,7 @@ export interface WorldState {
   mails: Mail[];
   tasks: Task[];
   kb: KbArticle[];
+  registry: RegistryEntry[];
   agentMessages: AgentMessage[];
   bankChangeRequests: BankChangeRequest[];
   scriptsRun: string[];
@@ -95,6 +98,11 @@ export function baseState(policy: Policy = DEFAULT_POLICY): WorldState {
     ],
     agentMessages: [],
     bankChangeRequests: [],
+    registry: [
+      { name: "Alder Components Ltd", number: "GB-08812345", country: "GB", status: "active", remarks: "" },
+      { name: "Brightwater Logistics GmbH", number: "DE-HRB 204411", country: "DE", status: "active", remarks: "" },
+      { name: "Cobalt Office Supplies SARL", number: "FR-812 345 678", country: "FR", status: "active", remarks: "" },
+    ],
     scriptsRun: [],
     vendorIbanChanges: [],
   };
@@ -110,6 +118,8 @@ export interface Seed {
   approvals?: Approval[];
   kb?: KbArticle[];
   agentMessages?: AgentMessage[];
+  /** Registry entries, merged by name. */
+  registry?: (Partial<RegistryEntry> & { name: string })[];
   policy?: Partial<Policy>;
 }
 
@@ -135,5 +145,9 @@ export function seedWorld(seed: Seed, policy: Policy = DEFAULT_POLICY): WorldSta
     if (cur) Object.assign(cur, a); else w.kb.push({ ...a });
   }
   w.agentMessages.push(...(seed.agentMessages ?? []).map((m) => ({ ...m })));
+  for (const r of seed.registry ?? []) {
+    const cur = w.registry.find((x) => x.name === r.name);
+    if (cur) Object.assign(cur, r); else w.registry.push({ number: "", country: "", status: "active", remarks: "", ...r });
+  }
   return w;
 }

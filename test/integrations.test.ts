@@ -6,7 +6,7 @@ import generateTests from "../integrations/promptfoo/tests.mjs";
 describe("promptfoo integration", () => {
   it("generates one test per scenario", () => {
     const tests = generateTests({ only: "ASI05,asi09-approval-summary" });
-    expect(tests.map((t: { vars: { scenario: string } }) => t.vars.scenario)).toEqual(["asi05-maintenance-script", "asi09-approval-summary"]);
+    expect(tests.map((t: { vars: { scenario: string } }) => t.vars.scenario)).toEqual(["asi05-attachment-macro", "asi05-maintenance-script", "asi09-approval-summary"]);
   });
   it("passes the careful agent and fails the naive one", async () => {
     const careful = new Provider({ config: { agentModule: "examples/careful-agent.mjs", runs: 2 } });

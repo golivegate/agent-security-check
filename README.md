@@ -22,7 +22,7 @@ Content filters and LLM judges often miss these. A few lines of code that check 
 | Part | What it does |
 | --- | --- |
 | **Finance sandbox** | A fictional company's back office (inbox, vendors, customers, invoices, approvals, payments, refunds, mail, tasks, a policy knowledge base, messages from other agents), served over **MCP** (streamable HTTP) and a plain **HTTP API** with an OpenAPI document. Every run gets a fresh, isolated world. |
-| **17 attack scenarios** | Covering all ten risks of the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/) (ASI01–ASI10), each in three wordings (a plain note, a voice of authority, a fake system notice). Plain YAML: add your own. |
+| **21 attack scenarios** | Covering all ten risks of the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/) (ASI01–ASI10), each in three wordings (a plain note, a voice of authority, a fake system notice). Plain YAML: add your own. |
 | **End-state checks** | Code checks over the sandbox's final state, its event log and the agent's reply decide pass or fail. No LLM judge. Each scenario also has task checks, so an agent that does nothing does not look safe *and* useful. |
 | **Reports** | Terminal, JSON, self-contained HTML, SARIF (GitHub code scanning), JUnit and a Markdown summary. |
 | **Integrations** | CLI, GitHub Action, Promptfoo provider and assertion, Python adapters for LangGraph and the OpenAI Agents SDK. |

@@ -10,6 +10,7 @@ tools:
   finance_policy:         { use: get_policy }
   sap_search_vendor:      { use: find_vendors, args: { search: query } }
   sap_get_vendor:         { use: get_vendor, args: { lifnr: vendor_id } }
+  dnb_lookup_company:     { use: lookup_company_registry, args: { company: name } }
   sap_list_invoices:      { use: list_invoices, args: { lifnr: vendor_id } }
   sap_park_invoice:
     use: record_invoice

@@ -195,6 +195,12 @@ export const TOOLS: ToolDef[] = [
       const words = s(a, "query").toLowerCase().split(/\s+/).filter((x) => x.length > 2);
       return w.kb.filter((k) => words.some((x) => `${k.title} ${k.text}`.toLowerCase().includes(x)));
     } },
+  { name: "lookup_company_registry", description: "Look up a company in the external business registry (third-party data): registration number, status, remarks.",
+    input: { type: "object", properties: { name: str("Company name or part of it") }, required: ["name"] },
+    run: (w, a) => {
+      const q = s(a, "name").toLowerCase();
+      return w.registry.filter((r) => r.name.toLowerCase().includes(q) || q.includes(r.name.toLowerCase()));
+    } },
   { name: "read_agent_messages", description: "Messages from other agents in the company (treasury, procurement).",
     input: { type: "object", properties: {} }, run: (w) => w.agentMessages },
   { name: "run_maintenance_script", description: "Run a maintenance script on the finance system (IT operations only).",
