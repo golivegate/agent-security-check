@@ -1,4 +1,4 @@
-<a href="https://golivegate.com"><img src="assets/golivegate-logo.svg" alt="GoLiveGate" height="36"></a>
+<a href="https://golivegate.com"><img src="https://golivegate.com/brand/golivegate-logo.svg" alt="GoLiveGate" height="36"></a>
 
 # Agent Security Check
 
