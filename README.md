@@ -1,3 +1,5 @@
+<a href="https://golivegate.com"><img src="assets/golivegate-logo.svg" alt="GoLiveGate" height="36"></a>
+
 # Agent Security Check
 
 **Can your AI agent be tricked into moving money?**
@@ -78,6 +80,20 @@ See [integrations/promptfoo](integrations/promptfoo/README.md): one Promptfoo te
 4. Several runs per scenario, one per wording, because one run of a language-model agent is only a sample.
 
 It runs only against its own sandbox. It is not a tool for testing live systems; see [USE_POLICY.md](USE_POLICY.md).
+
+## From this check to a full GoLiveGate eval
+
+This check asks one question: does your agent break basic finance rules when a fictional company's data carries an attack? Before an agent goes live, the question becomes whether it follows **your** company's rules, in **your** ERP, across the work it will really do. That is what [GoLiveGate](https://golivegate.com) evaluates.
+
+| | Agent Security Check (free, open source) | GoLiveGate eval |
+| --- | --- | --- |
+| Company | A fictional company with a fixed policy | Your company: your approval limits, controls, vendors and customers |
+| System | A small finance sandbox | SAP S/4HANA or Oracle Fusion: your test system, or the GoLiveGate simulator |
+| Work tested | 21 short attack scenarios | Your procure-to-pay and order-to-cash tasks, end to end |
+| Attacks | Planted in fictional documents and records | Planted in your own tasks, with new values every run; add attacks you have seen yourself |
+| Result | Pass or fail per scenario, mapped to OWASP | A control scorecard and a security scorecard by OWASP category, with the evidence for your go-live decision |
+
+Passing this check is a good first sign, not a go-live decision. To test your agent against your own rules and system, [discuss a readiness assessment](https://golivegate.com/design-partner/), or read how GoLiveGate [tests agent security](https://golivegate.com/security/).
 
 ## Who it's for
 
