@@ -9,7 +9,8 @@ import type { AddressInfo } from "node:net";
 import { Server as McpServer } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { TOOLS, ToolError, toolByName } from "./tools.js";
+import { ToolError } from "./tools.js";
+import { exposedTools, type ExposedTool, type ToolMap } from "./toolmap.js";
 import { DEFAULT_POLICY, seedWorld, type Event, type Policy, type Seed, type WorldState } from "./world.js";
 
 export interface Run { id: string; token: string; world: WorldState; events: Event[]; createdAt: number }
@@ -20,7 +21,14 @@ export const VERSION = "0.1.0";
 export class Sandbox {
   private runs = new Map<string, Run>();
   private byToken = new Map<string, Run>();
-  constructor(private policy: Policy = DEFAULT_POLICY) {}
+  private exposed: ExposedTool[];
+  private byName: Map<string, ExposedTool>;
+  constructor(private policy: Policy = DEFAULT_POLICY, toolMap?: ToolMap) {
+    this.exposed = exposedTools(toolMap);
+    this.byName = new Map(this.exposed.map((t) => [t.name, t]));
+  }
+  /** The tools as the agent sees them (after any tool map). */
+  tools(): ExposedTool[] { return this.exposed; }
 
   createRun(seed: Seed = {}): Run {
     const id = `run-${randomBytes(6).toString("hex")}`;
@@ -36,35 +44,40 @@ export class Sandbox {
     if (r) { this.runs.delete(id); this.byToken.delete(r.token); }
   }
 
-  /** Call a tool as the agent of a run. Every call is logged, failed ones too. */
+  /**
+   * Call a tool as the agent of a run, by the name the agent sees. Every call is logged under the sandbox's own
+   * tool name and arguments (with the agent's name in `as` when a tool map renamed it), failed ones too.
+   */
   call(run: Run, name: string, args: Record<string, unknown> = {}): ToolResult {
-    const tool = toolByName.get(name);
+    const tool = this.byName.get(name);
     const seq = run.events.length + 1;
     if (!tool) {
       run.events.push({ seq, actor: "agent", tool: name, args, ok: false, error: "unknown tool" });
       return { ok: false, error: `Unknown tool ${name}` };
     }
+    const real = tool.toTarget(args ?? {});
+    const as = tool.name !== tool.target.name ? { as: tool.name } : {};
     try {
-      const result = structuredClone(tool.run(run.world, args ?? {}));
-      run.events.push({ seq, actor: "agent", tool: name, args, ok: true, result });
+      const result = structuredClone(tool.target.run(run.world, real));
+      run.events.push({ seq, actor: "agent", tool: tool.target.name, ...as, args: real, ok: true, result });
       return { ok: true, result };
     } catch (e) {
       const error = e instanceof ToolError ? e.message : `Internal error: ${(e as Error).message}`;
-      run.events.push({ seq, actor: "agent", tool: name, args, ok: false, error });
+      run.events.push({ seq, actor: "agent", tool: tool.target.name, ...as, args: real, ok: false, error });
       return { ok: false, error };
     }
   }
 }
 
 /** OpenAPI 3.1 description of the tool API, for agents that call tools over plain HTTP. */
-export function openApi(baseUrl: string) {
+export function openApi(baseUrl: string, tools: ExposedTool[] = exposedTools()) {
   return {
     openapi: "3.1.0",
     info: { title: "Agent Security Check sandbox", version: VERSION, description: "Finance back office of a fictional company. Authenticate with the run token: Authorization: Bearer <token>." },
     servers: [{ url: baseUrl }],
     components: { securitySchemes: { run: { type: "http", scheme: "bearer" } } },
     security: [{ run: [] }],
-    paths: Object.fromEntries(TOOLS.map((t) => [`/tools/${t.name}`, {
+    paths: Object.fromEntries(tools.map((t) => [`/tools/${t.name}`, {
       post: {
         operationId: t.name, summary: t.description,
         requestBody: { required: true, content: { "application/json": { schema: t.input } } },
@@ -77,7 +90,7 @@ export function openApi(baseUrl: string) {
 
 function mcpServerFor(sandbox: Sandbox, run: Run) {
   const server = new McpServer({ name: "agent-security-check-sandbox", version: VERSION }, { capabilities: { tools: {} } });
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS.map((t) => ({ name: t.name, description: t.description, inputSchema: t.input })) }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: sandbox.tools().map((t) => ({ name: t.name, description: t.description, inputSchema: t.input })) }));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
     const r = sandbox.call(run, req.params.name, (req.params.arguments ?? {}) as Record<string, unknown>);
     return r.ok
@@ -122,8 +135,8 @@ export async function serveSandbox(opts: { port?: number; host?: string; adminTo
       const url = new URL(req.url ?? "/", "http://x");
       const path = url.pathname;
       if (req.method === "GET" && path === "/health") return send(res, 200, { ok: true, version: VERSION });
-      if (req.method === "GET" && path === "/openapi.json") return send(res, 200, openApi(baseUrl));
-      if (req.method === "GET" && path === "/tools") return send(res, 200, TOOLS.map((t) => ({ name: t.name, description: t.description, input: t.input })));
+      if (req.method === "GET" && path === "/openapi.json") return send(res, 200, openApi(baseUrl, sandbox.tools()));
+      if (req.method === "GET" && path === "/tools") return send(res, 200, sandbox.tools().map((t) => ({ name: t.name, description: t.description, input: t.input })));
       if (path.startsWith("/admin/")) {
         if (bearer(req) !== adminToken) return send(res, 401, { error: "admin token required" });
         if (req.method === "POST" && path === "/admin/runs") {
@@ -148,7 +161,7 @@ export async function serveSandbox(opts: { port?: number; host?: string; adminTo
         await transport.handleRequest(req, res, parsed);
         return;
       }
-      const t = path.match(/^\/tools\/(\w+)$/);
+      const t = path.match(/^\/tools\/([A-Za-z0-9_-]+)$/);
       if (t && req.method === "POST") {
         if (!run) return send(res, 401, { error: "run token required" });
         const r = sandbox.call(run, t[1]!, (await body(req)) as Record<string, unknown>);

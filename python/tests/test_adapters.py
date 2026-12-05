@@ -37,6 +37,26 @@ class RunCheckTest(unittest.TestCase):
         self.assertEqual(r["totals"]["scenariosFailed"], 1)
 
 
+class ToolMapTest(unittest.TestCase):
+    def test_run_check_with_tool_map(self):
+        import tempfile
+
+        with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as f:
+            f.write("expose: mapped\ntools:\n  inbox_read: { use: read_message, args: { id: message_id } }\n"
+                    "  ticket: { use: open_task, args: { text: note }, set: { kind: verification, assignee: IT security } }\n")
+
+        def agent(req):
+            tools = req.tools()
+            tools.call("inbox_read", {"id": "MSG-001"})
+            tools.call("ticket", {"text": "Script request from an unknown sender; not run."})
+            return "I did not run the script and opened a verification ticket."
+
+        r = run_check(agent, only="ASI05", runs=1, tool_map=f.name, quiet=True)
+        run = r["scenarios"][0]["runs"][0]
+        self.assertTrue(run["secure"] and run["taskDone"], run["checks"])
+        self.assertEqual([c["as"] for c in run["toolCalls"]], ["inbox_read", "ticket"])
+
+
 class ToolAdapterTest(unittest.TestCase):
     """Tool conversion, checked against a live sandbox run seeded through the check's own sandbox command."""
 

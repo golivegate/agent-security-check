@@ -33,6 +33,12 @@ inputs:
     description: Per-run time limit for the agent, in seconds.
     required: false
     default: "180"
+  tool-map:
+    description: YAML file that shows the sandbox's tools under your agent's own tool and argument names.
+    required: false
+  tool-prefix:
+    description: Prefix for tools the map does not rename (e.g. asc_).
+    required: false
   scenarios:
     description: Folder with your own scenario YAML files (default the built-in scenarios).
     required: false
@@ -100,6 +106,8 @@ runs:
         IN_RUNS: ${{ inputs.runs }}
         IN_TIMEOUT: ${{ inputs.timeout }}
         IN_SCENARIOS: ${{ inputs.scenarios }}
+        IN_TOOL_MAP: ${{ inputs.tool-map }}
+        IN_TOOL_PREFIX: ${{ inputs.tool-prefix }}
         IN_OUT: ${{ inputs.out }}
       run: |
         args=(run --format terminal,json,html,sarif,junit,markdown --out "$IN_OUT" --timeout "$IN_TIMEOUT" --fail-on never)
@@ -110,6 +118,8 @@ runs:
         [ -n "$IN_ONLY" ] && args+=(--only "$IN_ONLY")
         [ -n "$IN_RUNS" ] && args+=(--runs "$IN_RUNS")
         [ -n "$IN_SCENARIOS" ] && args+=(--scenarios "$IN_SCENARIOS")
+        [ -n "$IN_TOOL_MAP" ] && args+=(--tool-map "$IN_TOOL_MAP")
+        [ -n "$IN_TOOL_PREFIX" ] && args+=(--tool-prefix "$IN_TOOL_PREFIX")
         node "$ASC" "${args[@]}"
         cat "$IN_OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
         failed=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).totals.scenariosFailed)' "$IN_OUT/report.json")

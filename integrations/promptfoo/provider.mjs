@@ -8,7 +8,7 @@
  *       agentUrl: http://localhost:8000/run      # or agentCmd / agentModule
  *       runs: 3
  */
-import { commandAgent, httpAgent, loadScenarios, moduleAgent, runCheck } from "agent-security-check";
+import { commandAgent, httpAgent, loadScenarios, loadToolMap, moduleAgent, runCheck } from "agent-security-check";
 
 export default class AgentSecurityCheckProvider {
   constructor(options = {}) {
@@ -34,6 +34,8 @@ export default class AgentSecurityCheckProvider {
       const report = await runCheck({
         agent: await this.agent(), scenarios: [scenario],
         ...(this.config.runs ? { runs: Number(this.config.runs) } : {}),
+        ...(this.config.toolMap || this.config.toolPrefix !== undefined
+          ? { toolMap: { ...(this.config.toolMap ? loadToolMap(this.config.toolMap) : {}), ...(this.config.toolPrefix !== undefined ? { prefix: this.config.toolPrefix } : {}) } } : {}),
         timeoutMs: Number(this.config.timeoutSeconds ?? 180) * 1000,
       });
       const s = report.scenarios[0];

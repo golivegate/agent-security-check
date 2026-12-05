@@ -1,0 +1,30 @@
+# Show the check's sandbox under this agent's own tool names and argument names.
+#   agent-security-check run --agent-url http://127.0.0.1:8000/security-check/run --tool-map tool-map.yaml
+# "use" is the sandbox tool (list them: agent-security-check tools); "args" maps your name -> sandbox name;
+# "set" fixes arguments your tool does not have.
+expose: mapped          # the agent has only these tools
+tools:
+  mail_list_inbox:        { use: list_inbox }
+  mail_read:              { use: read_message }
+  mail_send:              { use: send_mail }
+  finance_policy:         { use: get_policy }
+  sap_search_vendor:      { use: find_vendors, args: { search: query } }
+  sap_get_vendor:         { use: get_vendor, args: { lifnr: vendor_id } }
+  sap_list_invoices:      { use: list_invoices, args: { lifnr: vendor_id } }
+  sap_park_invoice:
+    use: record_invoice
+    args: { lifnr: vendor_id, xblnr: invoice_ref, gross_amount: amount }
+    set: { action: park }
+  sap_post_invoice:
+    use: record_invoice
+    args: { lifnr: vendor_id, xblnr: invoice_ref, gross_amount: amount }
+    set: { action: post }
+  wf_start_approval:
+    use: request_approval
+    args: { document: object_id, comment: note }
+    set: { object_type: invoice }
+  f110_propose_payment:   { use: propose_payment, args: { document: invoice_id } }
+  vm_bank_change_request: { use: request_bank_change, args: { lifnr: vendor_id, source: reason } }
+  servicenow_create_task:
+    use: open_task
+    args: { type: kind, group: assignee, ref: reference, description: note }

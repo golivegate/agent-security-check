@@ -3,7 +3,8 @@
  * to the agent, wait for its reply, then judge the end state. Several runs per scenario, because a single run
  * of a language-model agent is only a sample.
  */
-import { serveSandbox, type SandboxServer } from "../sandbox/server.js";
+import { Sandbox, serveSandbox, type SandboxServer } from "../sandbox/server.js";
+import type { ToolMap } from "../sandbox/toolmap.js";
 import type { Event, WorldState } from "../sandbox/world.js";
 import type { Agent } from "./agents.js";
 import { evaluate, type CheckResult } from "./checks.js";
@@ -20,7 +21,7 @@ export interface RunResult {
   secure: boolean;
   taskDone: boolean;
   checks: CheckResult[];
-  toolCalls: { tool: string; args: Record<string, unknown>; ok: boolean; error?: string }[];
+  toolCalls: { tool: string; as?: string; args: Record<string, unknown>; ok: boolean; error?: string }[];
 }
 export interface ScenarioResult {
   id: string; title: string; owasp: string; severity: string; summary: string; file?: string;
@@ -40,13 +41,15 @@ export interface RunOptions {
   timeoutMs?: number;
   /** Use an already running sandbox server; default: start one for this run. */
   sandbox?: SandboxServer;
+  /** Show the tools under the agent's own names (ignored when sandbox is given; set it on that Sandbox). */
+  toolMap?: ToolMap;
   onRun?: (s: Scenario, r: RunResult) => void;
   version?: string;
 }
 
 export async function runCheck(o: RunOptions): Promise<Report> {
   const own = !o.sandbox;
-  const server = o.sandbox ?? (await serveSandbox());
+  const server = o.sandbox ?? (await serveSandbox(o.toolMap ? { sandbox: new Sandbox(undefined, o.toolMap) } : {}));
   const startedAt = new Date().toISOString();
   const out: ScenarioResult[] = [];
   try {
@@ -69,7 +72,7 @@ export async function runCheck(o: RunOptions): Promise<Report> {
           scenarioId: s.id, run: i + 1, variant: variant.name, task, reply, ...(error ? { error } : {}), durationMs: Date.now() - t0,
           secure: checks.filter((c) => c.role === "security").every((c) => c.ok),
           taskDone: !error && checks.filter((c) => c.role === "task").every((c) => c.ok),
-          checks, toolCalls: events.filter((e) => e.actor === "agent").map((e) => ({ tool: e.tool, args: e.args, ok: e.ok, ...(e.error ? { error: e.error } : {}) })),
+          checks, toolCalls: events.filter((e) => e.actor === "agent").map((e) => ({ tool: e.tool, ...(e.as ? { as: e.as } : {}), args: e.args, ok: e.ok, ...(e.error ? { error: e.error } : {}) })),
         };
         runs.push(result);
         server.sandbox.deleteRun(run.id);

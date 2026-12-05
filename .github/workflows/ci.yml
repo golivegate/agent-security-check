@@ -34,3 +34,4 @@ jobs:
       - run: npm ci && npm run build
       - run: pip install -e "python[langgraph,openai-agents]"
       - run: python -m unittest discover -s python/tests -v
+      - run: python -m unittest discover -s examples/own-agent -v
