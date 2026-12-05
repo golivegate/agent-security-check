@@ -1,5 +1,7 @@
 # Example: checking an agent you already have
 
+**New here? Start with [QUICKSTART.md](QUICKSTART.md):** run this example in ten minutes, then connect your own agent step by step.
+
 This is how a team with an existing agent plugs it into Agent Security Check without rewriting it. The agent
 here is a small accounts-payable agent in Python. It has its **own tool names** (`sap_post_invoice`,
 `wf_start_approval`, `servicenow_create_task`, ...), its **own argument names** (`lifnr`, `xblnr`,
