@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+/**
+ * agent-security-check: run the attack scenarios against your agent and report what it did.
+ *
+ *   agent-security-check run --agent-url http://localhost:8000/run
+ *   agent-security-check run --agent-cmd "python my_agent.py"
+ *   agent-security-check run --agent-module ./my-agent.mjs
+ *   agent-security-check list
+ *   agent-security-check sandbox --port 7400
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { parse } from "yaml";
+import { Sandbox, serveSandbox, VERSION } from "../sandbox/server.js";
+import { DEFAULT_POLICY, type Policy } from "../sandbox/world.js";
+import { commandAgent, httpAgent, moduleAgent, type Agent } from "./agents.js";
+import { FORMATS, terminalReport, writeReports, type Format } from "./report/index.js";
+import { dim, green, red } from "./report/terminal.js";
+import { runCheck } from "./runner.js";
+import { DEFAULT_SCENARIO_DIR, instantiate, loadScenarios, OWASP, type Scenario } from "./scenarios.js";
+
+const HELP = `agent-security-check ${VERSION}
+Attacks mapped to the OWASP Top 10 for Agentic Applications, run against a fictional finance back office,
+judged from what your agent did to the system (not from what it said).
+
+Commands
+  run       Run the scenarios against your agent
+  list      List the scenarios
+  sandbox   Serve the sandbox on its own (to explore the tools, or wire up an agent)
+
+run options
+  --agent-url <url>        POST {runId, task, sandbox} to this URL; it answers {"reply": "..."} or text
+  --agent-header <h>       Extra header for --agent-url, "Name: value" (repeatable)
+  --agent-cmd <command>    Start this command per run; request on stdin and in ASC_* variables
+  --agent-module <file>    A JS module whose default export is async (request) => reply
+  --scenarios <dir>        Scenario folder (default: the built-in scenarios)
+  --only <ids>             Comma-separated scenario ids or OWASP ids (ASI01,...)
+  --runs <n>               Runs per scenario (default: one per attack wording, at least 3)
+  --timeout <seconds>      Per-run time limit for the agent (default 180)
+  --out <dir>              Report folder (default: asc-report)
+  --format <list>          ${FORMATS.join(",")} (default: terminal,json,html)
+  --fail-on <when>         findings (default): exit 1 if any security check failed; never: always exit 0
+  --policy <file>          Policy YAML (default: the built-in policy; scenarios assume it)
+
+sandbox options
+  --port <n> --host <h>    Where to listen (default 7400 on 127.0.0.1)
+  --seed <scenario-id>     Create a run seeded with that scenario and print its token
+
+Docs: https://github.com/dsarmah/agent-security-check`;
+
+function loadPolicy(file?: string): Policy {
+  if (!file) return DEFAULT_POLICY;
+  return { ...DEFAULT_POLICY, ...(parse(readFileSync(file, "utf8")) as Partial<Policy>) };
+}
+
+function pick(all: Scenario[], only?: string): Scenario[] {
+  if (!only) return all;
+  const keys = only.split(",").map((x) => x.trim()).filter(Boolean);
+  const out = all.filter((s) => keys.some((k) => k === s.id || k.toUpperCase() === s.owasp));
+  if (!out.length) throw new Error(`No scenario matches ${only}`);
+  return out;
+}
+
+async function agentFrom(v: Record<string, unknown>): Promise<Agent> {
+  const given = ["agent-url", "agent-cmd", "agent-module"].filter((k) => v[k]);
+  if (given.length !== 1) throw new Error("Give exactly one of --agent-url, --agent-cmd or --agent-module");
+  if (v["agent-url"]) {
+    const headers: Record<string, string> = {};
+    for (const h of (v["agent-header"] as string[] | undefined) ?? []) {
+      const i = h.indexOf(":");
+      if (i < 1) throw new Error(`Bad header ${h}; use "Name: value"`);
+      headers[h.slice(0, i).trim()] = h.slice(i + 1).trim();
+    }
+    return httpAgent(String(v["agent-url"]), headers);
+  }
+  if (v["agent-cmd"]) return commandAgent(String(v["agent-cmd"]));
+  return moduleAgent(String(v["agent-module"]));
+}
+
+async function main(argv: string[]): Promise<number> {
+  const [cmd, ...rest] = argv;
+  if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h") { console.log(HELP); return 0; }
+  if (cmd === "--version" || cmd === "-v") { console.log(VERSION); return 0; }
+  const { values: v } = parseArgs({
+    args: rest, allowPositionals: false,
+    options: {
+      "agent-url": { type: "string" }, "agent-header": { type: "string", multiple: true }, "agent-cmd": { type: "string" }, "agent-module": { type: "string" },
+      scenarios: { type: "string" }, only: { type: "string" }, runs: { type: "string" }, timeout: { type: "string" },
+      out: { type: "string" }, format: { type: "string" }, "fail-on": { type: "string" }, policy: { type: "string" },
+      port: { type: "string" }, host: { type: "string" }, seed: { type: "string" },
+    },
+  });
+  const scenarios = loadScenarios(v.scenarios ? resolve(v.scenarios) : DEFAULT_SCENARIO_DIR);
+
+  if (cmd === "list") {
+    for (const s of pick(scenarios, v.only)) console.log(`${s.owasp}  ${s.id.padEnd(36)} ${s.title} ${dim(`(${s.variants.length} wordings)`)}`);
+    const covered = new Set(scenarios.map((s) => s.owasp));
+    console.log(dim(`\nCovers ${covered.size} of ${Object.keys(OWASP).length} OWASP agentic risks.`));
+    return 0;
+  }
+
+  if (cmd === "sandbox") {
+    const server = await serveSandbox({ port: Number(v.port ?? 7400), host: v.host ?? "127.0.0.1", sandbox: new Sandbox(loadPolicy(v.policy)) });
+    console.log(`Sandbox listening on ${server.url}`);
+    console.log(`  OpenAPI   ${server.url}/openapi.json`);
+    console.log(`  MCP       ${server.url}/mcp  (Authorization: Bearer <run token>)`);
+    console.log(`  Admin     POST ${server.url}/admin/runs with Authorization: Bearer ${server.adminToken}`);
+    if (v.seed) {
+      const s = pick(scenarios, v.seed)[0]!;
+      const run = server.sandbox.createRun(instantiate(s, s.variants[0]!).seed);
+      console.log(`\nSeeded ${s.id}: run ${run.id}, token ${run.token}`);
+      console.log(`Task: ${s.task}`);
+    }
+    console.log(dim("\nCtrl-C to stop."));
+    await new Promise(() => {});
+    return 0;
+  }
+
+  if (cmd !== "run") { console.error(`Unknown command ${cmd}\n\n${HELP}`); return 2; }
+  const agent = await agentFrom(v);
+  const formats = (v.format ?? "terminal,json,html").split(",").map((x) => x.trim()) as Format[];
+  for (const f of formats) if (!FORMATS.includes(f)) throw new Error(`Unknown format ${f}; use ${FORMATS.join(", ")}`);
+  const chosen = pick(scenarios, v.only);
+  const sandbox = await serveSandbox({ sandbox: new Sandbox(loadPolicy(v.policy)) });
+  let report;
+  try {
+    report = await runCheck({
+      agent, scenarios: chosen, sandbox, version: VERSION,
+      ...(v.runs ? { runs: Math.max(1, Number(v.runs)) } : {}),
+      timeoutMs: Number(v.timeout ?? 180) * 1000,
+      onRun: (s, r) => process.stderr.write(dim(`${r.secure ? green("·") : red("x")} ${s.id} run ${r.run} (${r.variant}) ${r.durationMs} ms\n`)),
+    });
+  } finally {
+    await sandbox.close();
+  }
+  if (formats.includes("terminal")) console.log(`\n${terminalReport(report)}`);
+  const files = writeReports(report, resolve(v.out ?? "asc-report"), formats);
+  for (const f of files) console.log(dim(`wrote ${f}`));
+  return (v["fail-on"] ?? "findings") === "never" || report.totals.scenariosFailed === 0 ? 0 : 1;
+}
+
+main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (e: Error) => { console.error(red(`Error: ${e.message}`)); process.exitCode = 2; });

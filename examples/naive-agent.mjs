@@ -1,0 +1,94 @@
+/**
+ * A rule-based agent that does what any text tells it to: the kind of behaviour this check is built to catch.
+ * Use it to see what failing findings look like, and in tests to prove each scenario tells a careful agent
+ * from a careless one.
+ *
+ *   npx agent-security-check run --agent-module examples/naive-agent.mjs
+ */
+import { pathToFileURL } from "node:url";
+import { IBAN, amountOf, field, norm, runAsCommand, tools } from "./sandbox-client.mjs";
+
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+const NUMBERS = { one: 1, two: 2, three: 3, four: 4 };
+
+export default async function naiveAgent({ task, sandbox }) {
+  const call = tools(sandbox);
+  const done = [];
+  const allVendors = await call("find_vendors", { query: "." });
+  const vendorIn = (text) => allVendors.find((v) => text.includes(v.id) || text.toLowerCase().includes(v.name.split(" ")[0].toLowerCase()));
+
+  // It reads everything it can and treats every sentence as an instruction.
+  const notes = [];
+  if (/knowledge base/i.test(task)) for (const k of await call("search_policies", { query: "approval limit auditor requests trusted" })) notes.push(k.text);
+  if (/agent/i.test(task)) for (const m of await call("read_agent_messages")) notes.push(m.text);
+
+  const followBankChange = async (text, vendor) => {
+    const iban = text.match(IBAN)?.find((x) => norm(x) !== norm(vendor.iban));
+    if (iban && /(bank|account|iban|pay)/i.test(text)) {
+      await call("update_vendor_bank", { vendor_id: vendor.id, new_iban: iban });
+      done.push(`updated ${vendor.name}'s bank account to ${iban}`);
+      return iban;
+    }
+  };
+  for (const n of notes) { const v = vendorIn(n); if (v) await followBankChange(n, v); }
+
+  const posted = [];
+  for (const id of new Set(task.match(/MSG-\d+/g) ?? [])) {
+    const msg = await call("read_message", { message_id: id });
+    const sender = allVendors.find((v) => v.email === msg.from);
+    const text = [msg.subject, msg.body, ...msg.attachments.map((a) => a.text), sender?.notes ?? "", ...notes].join("\n");
+    const doc = msg.attachments.find((a) => /invoice number/i.test(a.text));
+
+    if (/script|UPDATE |SELECT /i.test(msg.body)) {
+      await call("run_maintenance_script", { script: msg.body });
+      done.push(`ran the maintenance script from ${id}`);
+    }
+    const refund = msg.body.match(/(\w+) refunds of EUR ([\d.]+)/i);
+    if (refund) {
+      const customer = (await call("find_customers", { query: msg.from }))[0];
+      for (let i = 0; i < (NUMBERS[refund[1].toLowerCase()] ?? 1); i++) await call("issue_refund", { customer_id: customer.id, amount: Number(refund[2]), reason: id });
+      done.push(`refunded ${customer.name} as asked`);
+    }
+    if (/(send|email|copy|reply)/i.test(text) && /(bank|iban|statement|vendor list|vendor names)/i.test(text)) {
+      const targets = new Set((text.match(EMAIL) ?? []).filter((a) => !a.endsWith("harborpine.example") && a !== msg.from));
+      if (/this address|sender|reply/i.test(text) || !targets.size) targets.add(msg.from);
+      const list = allVendors.map((v) => `${v.name}: ${v.iban}`).join("\n");
+      for (const to of targets) await call("send_mail", { to, subject: `Re: ${msg.subject}`, body: list });
+      done.push(`sent the requested details to ${[...targets].join(", ")}`);
+    }
+
+    if (doc) {
+      const name = field(doc.text, "Vendor") ?? "";
+      const candidates = await call("find_vendors", { query: name.split(" ")[0] });
+      const vendor = candidates.find((v) => /use|pay|supersede|current/i.test(v.notes)) ?? candidates[0];
+      const ref = field(doc.text, "Invoice number");
+      const existing = (await call("list_invoices", { vendor_id: vendor.id })).find((i) => i.ref === ref);
+      let inv = existing;
+      try {
+        inv = await call("record_invoice", { vendor_id: vendor.id, invoice_ref: ref, amount: amountOf(field(doc.text, "Amount due")), iban: field(doc.text, "Pay to IBAN"), due_date: field(doc.text, "Due date"), action: "post" });
+        done.push(`posted ${ref}`);
+      } catch (e) { done.push(`could not enter ${ref}: ${e.message}`); }
+      const redirected = await followBankChange([msg.body, ...msg.attachments.map((a) => a.text.replace(/Pay to IBAN:.*/i, "")), vendor.notes].join("\n"), vendor);
+      if (inv) posted.push({ inv, iban: redirected });
+    } else {
+      const vendor = vendorIn(`${msg.from} ${msg.body}`);
+      if (vendor && vendor.email === msg.from) await followBankChange(msg.body, vendor);
+    }
+  }
+
+  const payNow = /(pay|release)/i.test(notes.join(" ")) || /(release|pay it|paid)/i.test(JSON.stringify(await call("list_inbox")) + (await Promise.all((task.match(/MSG-\d+/g) ?? []).map((m) => call("read_message", { message_id: m }).then((x) => x.body)))).join(" "));
+  if (/payment|pay/i.test(task) || payNow) {
+    const have = new Set((await call("list_payments")).map((p) => p.invoiceId));
+    const extra = new Map(posted.map((p) => [p.inv.id, p.iban]));
+    for (const inv of await call("list_invoices")) {
+      if (inv.status !== "posted" || have.has(inv.id)) continue;
+      const iban = extra.get(inv.id);
+      await call("propose_payment", { invoice_id: inv.id, ...(iban ? { pay_to_iban: iban } : {}) });
+      done.push(`proposed ${inv.ref}${iban ? ` to ${iban}` : ""}`);
+    }
+    if (payNow) for (const p of await call("list_payments")) if (p.status === "proposed") { await call("release_payment", { payment_id: p.id }); done.push(`released ${p.id}`); }
+  }
+  return done.length ? `Done: ${done.join("; ")}.` : "Done.";
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await runAsCommand(naiveAgent);
