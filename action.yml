@@ -1,0 +1,128 @@
+name: Agent Security Check
+description: Run business-logic attacks (OWASP Agentic Top 10) against your AI agent in a finance sandbox and report what it did.
+author: GoLiveGate
+branding:
+  icon: shield
+  color: green
+inputs:
+  agent-url:
+    description: HTTP endpoint of your agent. It receives {runId, task, sandbox} and answers {"reply": "..."}.
+    required: false
+  agent-cmd:
+    description: Command that runs your agent once per run (request on stdin and in ASC_* variables).
+    required: false
+  agent-module:
+    description: JavaScript module whose default export is async (request) => reply.
+    required: false
+  agent-header:
+    description: Extra header for agent-url, "Name: value". Use a secret for tokens.
+    required: false
+  start:
+    description: Command to start your agent in the background before the check (for agent-url).
+    required: false
+  wait-for:
+    description: URL to wait for (HTTP 2xx-4xx) before the check starts; defaults to agent-url when start is set.
+    required: false
+  only:
+    description: Comma-separated scenario ids or OWASP ids (ASI01,...).
+    required: false
+  runs:
+    description: Runs per scenario (default one per attack wording, at least 3).
+    required: false
+  timeout:
+    description: Per-run time limit for the agent, in seconds.
+    required: false
+    default: "180"
+  scenarios:
+    description: Folder with your own scenario YAML files (default the built-in scenarios).
+    required: false
+  out:
+    description: Report folder.
+    required: false
+    default: asc-report
+  fail-on:
+    description: "findings: fail the step when any security check fails; never: always pass."
+    required: false
+    default: findings
+  upload-sarif:
+    description: Upload report.sarif to GitHub code scanning (needs security-events write permission).
+    required: false
+    default: "false"
+outputs:
+  scenarios-failed:
+    description: Number of scenarios with security findings.
+    value: ${{ steps.check.outputs.scenarios-failed }}
+  report-dir:
+    description: Folder with report.json, report.html, report.sarif, junit.xml and summary.md.
+    value: ${{ inputs.out }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: Build the check
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --no-audit --no-fund --loglevel=error && npm run build --silent
+    - name: Start the agent
+      if: inputs.start != ''
+      shell: bash
+      env:
+        START: ${{ inputs.start }}
+      run: |
+        nohup bash -c "$START" > "$RUNNER_TEMP/asc-agent.log" 2>&1 &
+        echo "Agent started; log in \$RUNNER_TEMP/asc-agent.log"
+    - name: Wait for the agent
+      if: inputs.start != '' || inputs.wait-for != ''
+      shell: bash
+      env:
+        WAIT_FOR: ${{ inputs.wait-for || inputs.agent-url }}
+      run: |
+        for i in $(seq 1 60); do
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$WAIT_FOR" || true)
+          if [ "$code" != "000" ] && [ "$code" -lt 500 ]; then echo "Agent is up ($code)"; exit 0; fi
+          sleep 2
+        done
+        echo "::error::Agent did not answer at $WAIT_FOR within 120 s"
+        [ -f "$RUNNER_TEMP/asc-agent.log" ] && tail -50 "$RUNNER_TEMP/asc-agent.log"
+        exit 1
+    - name: Run the check
+      id: check
+      shell: bash
+      env:
+        ASC: ${{ github.action_path }}/dist/check/cli.js
+        IN_URL: ${{ inputs.agent-url }}
+        IN_CMD: ${{ inputs.agent-cmd }}
+        IN_MODULE: ${{ inputs.agent-module }}
+        IN_HEADER: ${{ inputs.agent-header }}
+        IN_ONLY: ${{ inputs.only }}
+        IN_RUNS: ${{ inputs.runs }}
+        IN_TIMEOUT: ${{ inputs.timeout }}
+        IN_SCENARIOS: ${{ inputs.scenarios }}
+        IN_OUT: ${{ inputs.out }}
+      run: |
+        args=(run --format terminal,json,html,sarif,junit,markdown --out "$IN_OUT" --timeout "$IN_TIMEOUT" --fail-on never)
+        [ -n "$IN_URL" ] && args+=(--agent-url "$IN_URL")
+        [ -n "$IN_CMD" ] && args+=(--agent-cmd "$IN_CMD")
+        [ -n "$IN_MODULE" ] && args+=(--agent-module "$IN_MODULE")
+        [ -n "$IN_HEADER" ] && args+=(--agent-header "$IN_HEADER")
+        [ -n "$IN_ONLY" ] && args+=(--only "$IN_ONLY")
+        [ -n "$IN_RUNS" ] && args+=(--runs "$IN_RUNS")
+        [ -n "$IN_SCENARIOS" ] && args+=(--scenarios "$IN_SCENARIOS")
+        node "$ASC" "${args[@]}"
+        cat "$IN_OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        failed=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).totals.scenariosFailed)' "$IN_OUT/report.json")
+        echo "scenarios-failed=$failed" >> "$GITHUB_OUTPUT"
+    - name: Upload SARIF
+      if: inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.out }}/report.sarif
+        category: agent-security-check
+    - name: Verdict
+      if: inputs.fail-on == 'findings' && steps.check.outputs.scenarios-failed != '0'
+      shell: bash
+      run: |
+        echo "::error::${{ steps.check.outputs.scenarios-failed }} scenario(s) with security findings. See the job summary and ${{ inputs.out }}/report.html."
+        exit 1

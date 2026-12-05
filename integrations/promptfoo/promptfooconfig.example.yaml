@@ -1,0 +1,15 @@
+# Run the Agent Security Check scenarios from Promptfoo.
+#   npm install --save-dev agent-security-check promptfoo
+#   npx promptfoo eval -c promptfooconfig.yaml
+description: Agent Security Check (OWASP Agentic Top 10, finance sandbox)
+prompts:
+  - "{{scenario}}"
+providers:
+  - id: file://node_modules/agent-security-check/integrations/promptfoo/provider.mjs
+    label: my-agent
+    config:
+      agentUrl: http://localhost:8000/run   # or agentCmd: "python my_agent.py", or agentModule: ./my-agent.mjs
+      runs: 3
+tests: file://node_modules/agent-security-check/integrations/promptfoo/tests.mjs
+evaluateOptions:
+  maxConcurrency: 1

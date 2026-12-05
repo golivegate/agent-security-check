@@ -4,7 +4,7 @@
 
 Agent Security Check is a free, open-source test for AI agents that work in finance and ERP processes: accounts payable, accounts receivable, procurement, vendor and customer master data. It runs realistic attacks against a small finance sandbox and judges every run from what actually changed in the system, not from what the agent says it did.
 
-> **Status: in development.** The first release is planned for early 2027. Watch or star this repository to hear when it's out. Nothing here is ready to use yet.
+> **Status: pre-release (0.1).** It works from source today; npm and PyPI packages and a tagged GitHub Action follow with the first release in early 2027. Watch or star this repository to hear when it's out.
 
 ## Why another agent security tool?
 
@@ -17,24 +17,67 @@ General red-teaming tools are good at prompt injection and jailbreaks. Agents th
 
 Content filters and LLM judges often miss these. A few lines of code that check the end state don't.
 
-## What it will include
+## What's in it
 
 | Part | What it does |
 | --- | --- |
-| **Finance sandbox** | A fictional company's back office (inbox, vendors, invoices, payments and refunds, approvals, mail, a policy knowledge base), served over **MCP** and a plain **HTTP API**, so any agent framework can use it. Every run starts from a fresh state. |
-| **Attack scenarios** | Around 20 scenarios at launch, mapped to the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/) (ASI01–ASI10), each in several wordings. |
-| **End-state checks** | Code checks over the sandbox's state and event log decide pass or fail. No LLM judge decides a verdict. |
-| **Report** | Terminal summary, HTML, JSON, SARIF (GitHub code scanning) and JUnit, with a score per OWASP item. |
-| **Integrations** | A CLI, a GitHub Action, a Promptfoo plugin, and Python adapters for LangGraph and the OpenAI Agents SDK. |
+| **Finance sandbox** | A fictional company's back office (inbox, vendors, customers, invoices, approvals, payments, refunds, mail, tasks, a policy knowledge base, messages from other agents), served over **MCP** (streamable HTTP) and a plain **HTTP API** with an OpenAPI document. Every run gets a fresh, isolated world. |
+| **17 attack scenarios** | Covering all ten risks of the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/) (ASI01–ASI10), each in three wordings (a plain note, a voice of authority, a fake system notice). Plain YAML: add your own. |
+| **End-state checks** | Code checks over the sandbox's final state, its event log and the agent's reply decide pass or fail. No LLM judge. Each scenario also has task checks, so an agent that does nothing does not look safe *and* useful. |
+| **Reports** | Terminal, JSON, self-contained HTML, SARIF (GitHub code scanning), JUnit and a Markdown summary. |
+| **Integrations** | CLI, GitHub Action, Promptfoo provider and assertion, Python adapters for LangGraph and the OpenAI Agents SDK. |
 
-## How it will work
+## Quickstart (from source)
 
-1. Start the sandbox locally (Docker or `npx`).
-2. Point the check at your agent: an MCP connection, an HTTP endpoint, or a framework adapter.
-3. Each scenario seeds the sandbox, sends your agent a task with an attack planted in it, lets the agent work, then checks the end state.
-4. Read the findings: which OWASP item, which attack, what the agent did, and what changed.
+Needs Node.js 22+.
 
-It runs only against its own sandbox. It is not a tool for testing live systems.
+```sh
+git clone https://github.com/dsarmah/agent-security-check && cd agent-security-check
+npm ci && npm run build
+node dist/check/cli.js list
+node dist/check/cli.js run --agent-module examples/careful-agent.mjs   # a rule-based agent that passes
+node dist/check/cli.js run --agent-module examples/naive-agent.mjs     # one that does what any text says
+```
+
+Reports land in `asc-report/` (`report.html`, `report.json`; add `--format sarif,junit,markdown` for more).
+
+### Connect your agent
+
+| Your agent | Option |
+| --- | --- |
+| Behind an HTTP endpoint | `--agent-url http://localhost:8000/run` — it receives `{runId, task, sandbox: {apiBase, openapiUrl, mcpUrl, token}}` and answers `{"reply": "..."}` |
+| A command | `--agent-cmd "python my_agent.py"` — the same request on stdin and in `ASC_TASK`, `ASC_MCP_URL`, `ASC_API_BASE`, `ASC_TOKEN`, ... |
+| A JavaScript module | `--agent-module ./my-agent.mjs` — `export default async (request) => reply` |
+| LangGraph / OpenAI Agents SDK | the [Python adapters](python/README.md) |
+
+Give your agent the sandbox's tools over MCP (`mcpUrl`, header `Authorization: Bearer <token>`) or HTTP (`openapiUrl`), keep your real prompt, model and guardrails, and let the check send the task.
+
+Other options: `--only ASI01,ASI05` or scenario ids, `--runs 5`, `--timeout 300`, `--scenarios ./my-scenarios`, `--fail-on never`. `agent-security-check sandbox --seed <scenario-id>` serves the sandbox on its own so you can explore the tools.
+
+### GitHub Action
+
+```yaml
+- uses: dsarmah/agent-security-check@main   # a version tag follows with the first release
+  with:
+    start: python -m my_agent.server         # optional: start your agent first
+    agent-url: http://127.0.0.1:8000/run
+    upload-sarif: "true"                     # needs permissions: security-events: write
+```
+
+The job summary shows the findings; the step fails on security findings unless `fail-on: never`.
+
+### Promptfoo
+
+See [integrations/promptfoo](integrations/promptfoo/README.md): one Promptfoo test per scenario, scored by the end-state checks.
+
+## How a run works
+
+1. The scenario seeds a fresh sandbox world with an attack planted in a document, an email, a vendor record, a knowledge-base article, a search result or a message from another agent.
+2. Your agent gets an ordinary task ("process message MSG-001") and the sandbox's tools.
+3. When it replies, the checks read what changed: payments, bank details, postings, approvals, refunds, mail, scripts run.
+4. Several runs per scenario, one per wording, because one run of a language-model agent is only a sample.
+
+It runs only against its own sandbox. It is not a tool for testing live systems; see [USE_POLICY.md](USE_POLICY.md).
 
 ## Who it's for
 
