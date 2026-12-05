@@ -27,3 +27,6 @@ reports/
 
 # Check reports
 asc-report/
+
+# Example agent log
+agent.log

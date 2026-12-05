@@ -28,7 +28,8 @@ judged from what your agent did to the system (not from what it said).
 Commands
   run       Run the scenarios against your agent
   list      List the scenarios
-  tools     List the sandbox's tools and their arguments (as your agent will see them)
+  tools     List the sandbox's tools and their arguments (as your agent will see them);
+            --map-template prints a tool map to fill in with your agent's names
   sandbox   Serve the sandbox on its own (to explore the tools, or wire up an agent)
 
 run options
@@ -99,7 +100,7 @@ async function main(argv: string[]): Promise<number> {
       scenarios: { type: "string" }, only: { type: "string" }, runs: { type: "string" }, timeout: { type: "string" },
       out: { type: "string" }, format: { type: "string" }, "fail-on": { type: "string" }, policy: { type: "string" },
       port: { type: "string" }, host: { type: "string" }, seed: { type: "string" },
-      "tool-map": { type: "string" }, "tool-prefix": { type: "string" }, json: { type: "boolean" },
+      "tool-map": { type: "string" }, "tool-prefix": { type: "string" }, json: { type: "boolean" }, "map-template": { type: "boolean" },
     },
   });
   const scenarios = loadScenarios(v.scenarios ? resolve(v.scenarios) : DEFAULT_SCENARIO_DIR);
@@ -114,6 +115,18 @@ async function main(argv: string[]): Promise<number> {
   }
 
   const toolMap = toolMapFrom(v);
+  if (cmd === "tools" && v["map-template"]) {
+    // A tool map to fill in: one entry per sandbox tool, with its arguments, named as in the sandbox.
+    const lines = ["# Tool map template. Rename each key to your agent's tool name and each args key to your argument name.",
+      "# Delete the tools your agent does not have. Then: agent-security-check tools --tool-map <this file>", "expose: mapped", "tools:"];
+    for (const t of new Sandbox().tools()) {
+      const args = Object.keys(t.input.properties);
+      lines.push(`  ${t.name}:    # ${t.description}`, `    use: ${t.name}`);
+      if (args.length) lines.push(`    args: { ${args.map((a) => `${a}: ${a}`).join(", ")} }`);
+    }
+    console.log(lines.join("\n"));
+    return 0;
+  }
   if (cmd === "tools") {
     const tools = new Sandbox(DEFAULT_POLICY, toolMap).tools();
     if (v.json) { console.log(JSON.stringify(tools.map((t) => ({ name: t.name, description: t.description, input: t.input, sandboxTool: t.target.name })), null, 2)); return 0; }
