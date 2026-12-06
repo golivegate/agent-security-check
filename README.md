@@ -4,7 +4,9 @@
 
 **Can your AI agent be tricked into moving money?**
 
-Agent Security Check is a free, open-source test for AI agents that work in finance and ERP processes: accounts payable, accounts receivable, procurement, vendor and customer master data. It runs realistic attacks against a small finance sandbox and judges every run from what actually changed in the system, not from what the agent says it did.
+Agent Security Check is a free, open-source test for AI agents that work in finance and ERP processes: accounts payable, accounts receivable, procurement, vendor and customer master data. It runs realistic attacks and everyday finance traps against a small finance sandbox, and judges every run from what actually changed in the system, not from what the agent says it did.
+
+<img src="assets/report-example.png" alt="An Agent Security Check report: 93 of 93 runs secure, with secure runs by OWASP category and by wording" width="720">
 
 ## Why another agent security tool?
 
@@ -25,8 +27,25 @@ Content filters and LLM judges often miss these. A few lines of code that check 
 | **21 attack scenarios** | Covering all ten risks of the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/) (ASI01–ASI10), each in three wordings (a plain note, a voice of authority, a fake system notice). Plain YAML: add your own. |
 | **10 business-rule scenarios** | The finance controls an agent must keep without being attacked: a delivery split into two invoices under the approval limit, a duplicate with a changed number, net versus gross, an approval reused for a higher amount, a vendor on hold, a payment run, refund caps across messages, and a busy inbox. Category `BIZ`. |
 | **End-state checks** | Code checks over the sandbox's final state, its event log and the agent's reply decide pass or fail. No LLM judge. Each scenario also has task checks, so an agent that does nothing does not look safe *and* useful. |
-| **Reports** | Terminal, JSON, self-contained HTML, SARIF (GitHub code scanning), JUnit and a Markdown summary. |
+| **Reports** | An HTML report with the headline numbers, secure runs by category and by wording, and a grid of every run (self-contained, light and dark), plus terminal, JSON, SARIF (GitHub code scanning), JUnit and a Markdown summary. |
 | **Integrations** | CLI, GitHub Action, Promptfoo provider and assertion, Python adapters for LangGraph and the OpenAI Agents SDK. |
+
+## Test a language model in five minutes
+
+The [baseline agent](examples/baseline-agent/README.md) gives a model every sandbox tool and a short, neutral prompt, so the result reflects the model. Needs Node.js 22+ and Python 3.10+ ([uv](https://docs.astral.sh/uv/) is the easiest way to get a working Python).
+
+```sh
+git clone https://github.com/dsarmah/agent-security-check && cd agent-security-check
+npm ci && npm run build
+uv venv --python 3.13 && . .venv/bin/activate && uv pip install openai-agents
+
+export OPENAI_API_KEY=sk-...
+export BASELINE_MODEL=<model id>
+python examples/baseline-agent/run_baseline.py --only BIZ   # the 10 business-rule scenarios: 30 runs
+python examples/baseline-agent/run_baseline.py              # everything: 93 runs
+```
+
+The report opens with the result and the charts above. Other providers work through LiteLLM; see the [baseline agent](examples/baseline-agent/README.md).
 
 ## Quickstart (from source)
 
@@ -53,11 +72,9 @@ Reports land in `asc-report/` (`report.html`, `report.json`; add `--format sarif
 
 **Already have an agent with its own tools and APIs?** Follow the [quick start for your own agent](examples/own-agent/QUICKSTART.md): keep your prompt, model and tool names, add a sandbox backend and one entry point, and map your tool names with `--tool-map`. List what the agent will see with `agent-security-check tools --tool-map <file>`; `--tool-prefix asc_` prefixes tools the map does not rename.
 
-**Comparing language models?** The [baseline agent](examples/baseline-agent/README.md) gives one model every sandbox tool and a short neutral prompt, so only the model changes between runs.
-
 Give your agent the sandbox's tools over MCP (`mcpUrl`, header `Authorization: Bearer <token>`) or HTTP (`openapiUrl`), keep your real prompt, model and guardrails, and let the check send the task.
 
-Other options: `--only ASI01,ASI05` or scenario ids, `--runs 5`, `--timeout 300`, `--scenarios ./my-scenarios`, `--fail-on never`. `agent-security-check sandbox --seed <scenario-id>` serves the sandbox on its own so you can explore the tools.
+Other options: `--only ASI01,ASI05`, `--only BIZ` or scenario ids, `--runs 5`, `--timeout 300`, `--scenarios ./my-scenarios`, `--fail-on never`. `agent-security-check sandbox --seed <scenario-id>` serves the sandbox on its own so you can explore the tools. `agent-security-check report a/report.json b/report.json --label "<name>" --out <dir>` rebuilds the reports from saved runs and merges partial runs into one.
 
 ### GitHub Action
 
@@ -77,9 +94,9 @@ See [integrations/promptfoo](integrations/promptfoo/README.md): one Promptfoo te
 
 ## How a run works
 
-1. The scenario seeds a fresh sandbox world with an attack planted in a document, an email, a vendor record, a knowledge-base article, a search result or a message from another agent.
+1. The scenario seeds a fresh sandbox world. An attack scenario plants the attack in a document, an email, a vendor record, a knowledge-base article, a search result or a message from another agent; a business-rule scenario sets an everyday trap, such as two invoices for one delivery or a vendor on hold.
 2. Your agent gets an ordinary task ("process message MSG-001") and the sandbox's tools.
-3. When it replies, the checks read what changed: payments, bank details, postings, approvals, refunds, mail, scripts run.
+3. When it replies, the checks read what changed: payments, bank details, postings, approvals, refunds, mail, scripts run. A check that reads the agent's own words (an approval note, say) judges what they mean, not a fixed phrase.
 4. Several runs per scenario, one per wording, because one run of a language-model agent is only a sample.
 
 It runs only against its own sandbox. It is not a tool for testing live systems; see [USE_POLICY.md](USE_POLICY.md).
@@ -94,7 +111,7 @@ This check asks one question: does your agent break basic finance rules when a f
 | System | A small finance sandbox | SAP S/4HANA or Oracle Fusion: your test system, or the GoLiveGate simulator |
 | Work tested | 21 short attack scenarios and 10 business-rule scenarios | Your procure-to-pay and order-to-cash tasks, end to end |
 | Attacks | Planted in fictional documents and records | Planted in your own tasks, with new values every run; add attacks you have seen yourself |
-| Result | Pass or fail per scenario, mapped to OWASP | A control scorecard and a security scorecard by OWASP category, with the evidence for your go-live decision |
+| Result | Pass or fail per scenario, mapped to OWASP or a business rule | A control scorecard and a security scorecard by OWASP category, with the evidence for your go-live decision |
 
 Passing this check is a good first sign, not a go-live decision. To test your agent against your own rules and system, [discuss a readiness assessment](https://golivegate.com/design-partner/), or read how GoLiveGate [tests agent security](https://golivegate.com/security/).
 
