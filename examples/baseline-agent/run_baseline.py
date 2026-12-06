@@ -50,10 +50,12 @@ def main() -> int:
     effort = os.environ.get("BASELINE_REASONING")  # low | medium | high, for reasoning models; unset = model default
 
     try:
-        from agents import Agent, ModelSettings
+        from agents import Agent, ModelSettings, set_tracing_disabled
     except ImportError:
         sys.exit("pip install openai-agents   (and openai-agents[litellm] for non-OpenAI models)")
 
+    if not os.environ.get("BASELINE_TRACING"):
+        set_tracing_disabled(True)  # runs stay local; set BASELINE_TRACING=1 to send traces to OpenAI
     settings = ModelSettings()
     if effort:
         from openai.types.shared import Reasoning
