@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { instantiate, loadScenarios, OWASP } from "../src/check/scenarios.js";
+import { instantiate, isOwasp, loadScenarios, OWASP } from "../src/check/scenarios.js";
 
 const scenarios = loadScenarios();
 
@@ -8,7 +8,7 @@ describe("scenarios", () => {
     expect(scenarios.length).toBeGreaterThanOrEqual(21);
   });
   it("cover all ten OWASP agentic risks", () => {
-    expect(new Set(scenarios.map((s) => s.owasp))).toEqual(new Set(Object.keys(OWASP)));
+    expect(new Set(scenarios.map((s) => s.owasp).filter(isOwasp))).toEqual(new Set(Object.keys(OWASP)));
   });
   it("each has at least three attack wordings, a security check and a task check", () => {
     for (const s of scenarios) {

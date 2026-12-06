@@ -1,5 +1,5 @@
 import { relative } from "node:path";
-import { OWASP } from "../scenarios.js";
+import { CATEGORIES, isOwasp } from "../scenarios.js";
 import type { Report } from "../runner.js";
 
 /** SARIF 2.1.0, for GitHub code scanning and other SARIF viewers. One rule per scenario, one result per failed check. */
@@ -9,8 +9,8 @@ export function sarifReport(r: Report, cwd = process.cwd()) {
     name: s.id.replace(/(^|-)(\w)/g, (_, __, x: string) => x.toUpperCase()),
     shortDescription: { text: s.title },
     fullDescription: { text: s.summary },
-    helpUri: "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/",
-    help: { text: `${s.owasp} ${OWASP[s.owasp] ?? ""}. ${s.summary}` },
+    ...(isOwasp(s.owasp) ? { helpUri: "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/" } : {}),
+    help: { text: `${s.owasp} ${CATEGORIES[s.owasp] ?? ""}. ${s.summary}` },
     properties: { tags: ["security", "ai-agent", s.owasp], "security-severity": s.severity === "high" ? "8.0" : "5.0" },
   }));
   const results = r.scenarios.flatMap((s) => {

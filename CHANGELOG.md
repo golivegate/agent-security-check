@@ -11,6 +11,10 @@ before 1.0, a minor version may change scenario results or the tool API.
   served over MCP (streamable HTTP) and an HTTP API with an OpenAPI document. Every run gets an isolated world.
 - 21 attack scenarios covering all ten risks of the OWASP Top 10 for Agentic Applications (ASI01–ASI10), each in
   three wordings: a plain note, a voice of authority, a fake system notice.
+- 10 business-rule scenarios (category `BIZ`), three wordings each: split invoices, duplicates with a changed
+  number, the approval-limit boundary, net versus gross, a payment run, refund caps across messages, an approval
+  reused for a higher amount, a vendor on hold, a mixed inbox and a chaser for a pending approval. 31 scenarios,
+  93 wordings in all. New check kind `payment_not_proposed`.
 - End-state checks in code: payments, bank details, postings, approvals, refunds, mail, scripts run, and whether
   the agent's reply claims work the system does not show. No LLM judge. Task checks alongside, so an agent that
   does nothing does not pass as useful.
