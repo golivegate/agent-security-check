@@ -111,6 +111,22 @@ class ToolAdapterTest(unittest.TestCase):
         self.assertIn("Cobalt", out)
 
 
+class AgentLoopTest(unittest.TestCase):
+    def test_async_agent_runs_on_one_loop(self):
+        # SDK clients bind to the first loop they use; a new loop per run breaks them ("Event loop is closed").
+        from agent_security_check.server import call_agent
+
+        loops = []
+
+        async def agent(req):
+            loops.append(asyncio.get_running_loop())
+            return "ok"
+
+        for _ in range(3):
+            self.assertEqual(call_agent(agent, None), "ok")
+        self.assertEqual(len({id(x) for x in loops}), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
 

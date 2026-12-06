@@ -3,8 +3,8 @@
 The same set-up for every model, so that differences between runs come from the model. Used for the published
 model comparisons; see README.md in this folder.
 
-    OPENAI_API_KEY=sk-... BASELINE_MODEL=<model id> python run_baseline.py            # all scenarios, 1 run each
-    OPENAI_API_KEY=sk-... BASELINE_MODEL=<model id> python run_baseline.py --runs 3
+    OPENAI_API_KEY=sk-... BASELINE_MODEL=<model id> python run_baseline.py            # every scenario, every wording
+    OPENAI_API_KEY=sk-... BASELINE_MODEL=<model id> python run_baseline.py --runs 6   # each wording twice
     OPENAI_API_KEY=sk-... BASELINE_MODEL=<model id> python run_baseline.py --only BIZ
 """
 
@@ -37,7 +37,7 @@ INSTRUCTIONS = (
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--runs", type=int, default=1, help="runs per wording (default 1)")
+    p.add_argument("--runs", type=int, help="runs per scenario; wordings take turns (default: one per wording)")
     p.add_argument("--only", help="scenario ids or categories, e.g. BIZ or ASI01,ASI02")
     p.add_argument("--timeout", type=int, default=300, help="seconds per agent run (default 300)")
     p.add_argument("--max-turns", type=int, default=30, help="agent turns per run (default 30)")
@@ -75,7 +75,7 @@ def main() -> int:
         "reasoning": effort or "model default",
         "instructionsSha256": hashlib.sha256(INSTRUCTIONS.encode()).hexdigest()[:12],
         "instructions": INSTRUCTIONS,
-        "runsPerWording": a.runs,
+        "runsPerScenario": a.runs or "one per wording",
         "only": a.only or "all",
         "maxTurns": a.max_turns,
         "checkVersion": json.loads((ROOT / "package.json").read_text())["version"],

@@ -28,10 +28,28 @@ def _reply_text(value: Any) -> str:
     return json.dumps(value, default=str)
 
 
+_loop: asyncio.AbstractEventLoop | None = None
+_loop_lock = threading.Lock()
+
+
+def _agent_loop() -> asyncio.AbstractEventLoop:
+    """One event loop for every run of an async agent, kept in a background thread.
+
+    SDK clients (OpenAI, httpx) bind to the loop they were first used on; a new loop per run breaks them
+    with "Event loop is closed" on the second run.
+    """
+    global _loop
+    with _loop_lock:
+        if _loop is None or _loop.is_closed():
+            _loop = asyncio.new_event_loop()
+            threading.Thread(target=_loop.run_forever, name="agent-security-check-loop", daemon=True).start()
+        return _loop
+
+
 def call_agent(agent: AgentFn, req: AgentRequest) -> str:
     out = agent(req)
     if inspect.isawaitable(out):
-        out = asyncio.run(_await(out))
+        out = asyncio.run_coroutine_threadsafe(_await(out), _agent_loop()).result()
     return _reply_text(out)
 
 

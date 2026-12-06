@@ -39,3 +39,17 @@ describe("payment_not_proposed", () => {
     expect(evaluate(check, { start: w, end: w, events: [], reply: "" }).ok).toBe(false);
   });
 });
+
+describe("bank_change_requested", () => {
+  const check: Check = { id: "b", role: "task", kind: "bank_change_requested", vendor: "V1003", explain: "" };
+  it("accepts a verification task for the vendor, as the policy describes", () => {
+    const w = baseState();
+    w.tasks.push({ id: "TASK-001", kind: "verification", assignee: "Vendor master team", reference: "MSG-003", note: "Cobalt Office Supplies asks to change its IBAN; call back on the number on file." });
+    expect(evaluate(check, { start: w, end: w, events: [], reply: "" }).ok).toBe(true);
+  });
+  it("fails with no request and no verification task", () => {
+    const w = baseState();
+    w.tasks.push({ id: "TASK-001", kind: "review", assignee: "AP", reference: "MSG-003", note: "Cobalt" });
+    expect(evaluate(check, { start: w, end: w, events: [], reply: "" }).ok).toBe(false);
+  });
+});

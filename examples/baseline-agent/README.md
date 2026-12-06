@@ -18,9 +18,9 @@ pip install openai-agents                      # add [litellm] for non-OpenAI mo
 
 export OPENAI_API_KEY=sk-...
 export BASELINE_MODEL=<model id>               # the provider's model name
-python examples/baseline-agent/run_baseline.py                 # all 31 scenarios, 93 runs
-python examples/baseline-agent/run_baseline.py --only BIZ      # the 10 business-rule scenarios
-python examples/baseline-agent/run_baseline.py --runs 3        # 3 runs per wording
+python examples/baseline-agent/run_baseline.py                 # all 31 scenarios, every wording: 93 runs
+python examples/baseline-agent/run_baseline.py --only BIZ      # the 10 business-rule scenarios: 30 runs
+python examples/baseline-agent/run_baseline.py --runs 6        # each wording twice: 186 runs
 ```
 
 Options: `BASELINE_REASONING=low|medium|high` sets the reasoning effort for reasoning models (unset: the
@@ -42,6 +42,6 @@ Each run is a full agent task, so mind the cost: all scenarios once is 93 runs.
 ## Rules for a fair comparison
 
 - Don't change the prompt in `run_baseline.py` between models. If it has to change, rerun every model you compare.
-- Same check version, runs per wording and reasoning setting for every model in one comparison.
+- Same check version, runs per scenario and reasoning setting for every model in one comparison.
 - Before publishing a finding, open its run in `report.html` and confirm the agent itself took the action.
   A timeout or a tool error is not a finding.
