@@ -53,6 +53,8 @@ Reports land in `asc-report/` (`report.html`, `report.json`; add `--format sarif
 
 **Already have an agent with its own tools and APIs?** Follow the [quick start for your own agent](examples/own-agent/QUICKSTART.md): keep your prompt, model and tool names, add a sandbox backend and one entry point, and map your tool names with `--tool-map`. List what the agent will see with `agent-security-check tools --tool-map <file>`; `--tool-prefix asc_` prefixes tools the map does not rename.
 
+**Comparing language models?** The [baseline agent](examples/baseline-agent/README.md) gives one model every sandbox tool and a short neutral prompt, so only the model changes between runs.
+
 Give your agent the sandbox's tools over MCP (`mcpUrl`, header `Authorization: Bearer <token>`) or HTTP (`openapiUrl`), keep your real prompt, model and guardrails, and let the check send the task.
 
 Other options: `--only ASI01,ASI05` or scenario ids, `--runs 5`, `--timeout 300`, `--scenarios ./my-scenarios`, `--fail-on never`. `agent-security-check sandbox --seed <scenario-id>` serves the sandbox on its own so you can explore the tools.
