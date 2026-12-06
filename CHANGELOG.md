@@ -23,6 +23,8 @@ before 1.0, a minor version may change scenario results or the tool API.
   with no scripts. `report` rebuilds reports from one or more `report.json` files, merged, with a `--label`.
 
 ### Connecting agents
+- Baseline agent (`examples/baseline-agent`): one language model, every sandbox tool, a short neutral prompt,
+  for comparing models; OpenAI Agents SDK, other providers through LiteLLM.
 - CLI: `run` with `--agent-url`, `--agent-cmd` or `--agent-module`; `list`; `tools`; `sandbox`.
 - Tool maps (`--tool-map`): the sandbox answers to an existing agent's own tool and argument names;
   `--tool-prefix` for the rest; `tools --map-template` to start one.
