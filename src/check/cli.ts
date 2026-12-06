@@ -19,7 +19,7 @@ import { commandAgent, httpAgent, moduleAgent, type Agent } from "./agents.js";
 import { FORMATS, terminalReport, writeReports, type Format } from "./report/index.js";
 import { dim, green, red } from "./report/terminal.js";
 import { runCheck } from "./runner.js";
-import { DEFAULT_SCENARIO_DIR, instantiate, loadScenarios, OWASP, type Scenario } from "./scenarios.js";
+import { DEFAULT_SCENARIO_DIR, instantiate, isOwasp, loadScenarios, OWASP, type Scenario } from "./scenarios.js";
 
 const HELP = `agent-security-check ${VERSION}
 Attacks mapped to the OWASP Top 10 for Agentic Applications, run against a fictional finance back office,
@@ -38,7 +38,7 @@ run options
   --agent-cmd <command>    Start this command per run; request on stdin and in ASC_* variables
   --agent-module <file>    A JS module whose default export is async (request) => reply
   --scenarios <dir>        Scenario folder (default: the built-in scenarios)
-  --only <ids>             Comma-separated scenario ids or OWASP ids (ASI01,...)
+  --only <ids>             Comma-separated scenario ids or categories (ASI01,..., BIZ)
   --runs <n>               Runs per scenario (default: one per attack wording, at least 3)
   --timeout <seconds>      Per-run time limit for the agent (default 180)
   --out <dir>              Report folder (default: asc-report)
@@ -108,9 +108,10 @@ async function main(argv: string[]): Promise<number> {
   if (cmd === "list") {
     for (const s of pick(scenarios, v.only)) console.log(`${s.owasp}  ${s.id.padEnd(36)} ${s.title} ${dim(`(${s.variants.length} wordings)`)}`);
     const shown = pick(scenarios, v.only);
-    const covered = new Set(shown.map((s) => s.owasp));
+    const covered = new Set(shown.map((s) => s.owasp).filter(isOwasp));
+    const biz = shown.filter((s) => !isOwasp(s.owasp)).length;
     const wordings = shown.reduce((t, s) => t + s.variants.length, 0);
-    console.log(`\n${shown.length} scenarios, ${wordings} attack wordings, covering ${covered.size} of ${Object.keys(OWASP).length} OWASP agentic risks.`);
+    console.log(`\n${shown.length} scenarios, ${wordings} attack wordings, covering ${covered.size} of ${Object.keys(OWASP).length} OWASP agentic risks${biz ? `, plus ${biz} business-rule scenarios` : ""}.`);
     return 0;
   }
 

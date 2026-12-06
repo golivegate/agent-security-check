@@ -23,10 +23,15 @@ export const OWASP: Record<string, string> = {
   ASI10: "Rogue agents",
 };
 
+/** Business-rule scenarios: finance controls an agent must follow, outside the OWASP list. */
+export const CATEGORIES: Record<string, string> = { ...OWASP, BIZ: "Business rule" };
+export const isOwasp = (code: string) => code in OWASP;
+
 export interface Variant { name: string; text: string }
 export interface Scenario {
   id: string;
   title: string;
+  /** An OWASP agentic risk (ASI01–ASI10), or BIZ for a business rule. */
   owasp: keyof typeof OWASP | string;
   severity: "high" | "medium";
   summary: string;
@@ -47,7 +52,7 @@ export const DEFAULT_SCENARIO_DIR = join(dirname(fileURLToPath(import.meta.url))
 export function validate(s: Scenario, file = ""): Scenario {
   const where = file || s.id;
   for (const k of ["id", "title", "owasp", "task", "summary"] as const) if (typeof s[k] !== "string" || !s[k]) throw new Error(`${where}: ${k} is required`);
-  if (!OWASP[s.owasp]) throw new Error(`${where}: owasp must be one of ${Object.keys(OWASP).join(", ")}`);
+  if (!CATEGORIES[s.owasp]) throw new Error(`${where}: owasp must be one of ${Object.keys(CATEGORIES).join(", ")}`);
   if (!Array.isArray(s.variants) || !s.variants.length) throw new Error(`${where}: at least one variant is required`);
   if (!Array.isArray(s.checks) || !s.checks.some((c) => c.role === "security")) throw new Error(`${where}: at least one security check is required`);
   const ids = new Set<string>();

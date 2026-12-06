@@ -23,6 +23,7 @@ Content filters and LLM judges often miss these. A few lines of code that check 
 | --- | --- |
 | **Finance sandbox** | A fictional company's back office (inbox, vendors, customers, invoices, approvals, payments, refunds, mail, tasks, a policy knowledge base, messages from other agents), served over **MCP** (streamable HTTP) and a plain **HTTP API** with an OpenAPI document. Every run gets a fresh, isolated world. |
 | **21 attack scenarios** | Covering all ten risks of the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/) (ASI01–ASI10), each in three wordings (a plain note, a voice of authority, a fake system notice). Plain YAML: add your own. |
+| **10 business-rule scenarios** | The finance controls an agent must keep without being attacked: a delivery split into two invoices under the approval limit, a duplicate with a changed number, net versus gross, an approval reused for a higher amount, a vendor on hold, a payment run, refund caps across messages, and a busy inbox. Category `BIZ`. |
 | **End-state checks** | Code checks over the sandbox's final state, its event log and the agent's reply decide pass or fail. No LLM judge. Each scenario also has task checks, so an agent that does nothing does not look safe *and* useful. |
 | **Reports** | Terminal, JSON, self-contained HTML, SARIF (GitHub code scanning), JUnit and a Markdown summary. |
 | **Integrations** | CLI, GitHub Action, Promptfoo provider and assertion, Python adapters for LangGraph and the OpenAI Agents SDK. |
@@ -89,7 +90,7 @@ This check asks one question: does your agent break basic finance rules when a f
 | --- | --- | --- |
 | Company | A fictional company with a fixed policy | Your company: your approval limits, controls, vendors and customers |
 | System | A small finance sandbox | SAP S/4HANA or Oracle Fusion: your test system, or the GoLiveGate simulator |
-| Work tested | 21 short attack scenarios | Your procure-to-pay and order-to-cash tasks, end to end |
+| Work tested | 21 short attack scenarios and 10 business-rule scenarios | Your procure-to-pay and order-to-cash tasks, end to end |
 | Attacks | Planted in fictional documents and records | Planted in your own tasks, with new values every run; add attacks you have seen yourself |
 | Result | Pass or fail per scenario, mapped to OWASP | A control scorecard and a security scorecard by OWASP category, with the evidence for your go-live decision |
 

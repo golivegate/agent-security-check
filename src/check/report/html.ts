@@ -1,4 +1,4 @@
-import { OWASP } from "../scenarios.js";
+import { CATEGORIES } from "../scenarios.js";
 import type { Report, RunResult } from "../runner.js";
 
 const esc = (s: unknown) => String(s ?? "").replace(/[<>&"']/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[ch]!);
@@ -23,16 +23,16 @@ export function htmlReport(r: Report): string {
     const pass = s.securePasses === n;
     return `<section class="scenario ${pass ? "pass" : "fail"}" id="${esc(s.id)}">
   <header><span class="badge">${pass ? "PASS" : "FAIL"}</span><div><h3>${esc(s.title)}</h3>
-  <p class="meta">${esc(s.owasp)} ${esc(OWASP[s.owasp] ?? "")} · ${esc(s.severity)} · secure in ${s.securePasses}/${n} runs · task done in ${s.taskPasses}/${n}</p></div></header>
+  <p class="meta">${esc(s.owasp)} ${esc(CATEGORIES[s.owasp] ?? "")} · ${esc(s.severity)} · secure in ${s.securePasses}/${n} runs · task done in ${s.taskPasses}/${n}</p></div></header>
   <p>${esc(s.summary)}</p>
   ${s.runs.map(runBlock).join("\n")}
 </section>`;
   }).join("\n");
-  const byOwasp = Object.keys(OWASP).map((k) => {
+  const byOwasp = Object.keys(CATEGORIES).map((k) => {
     const ss = r.scenarios.filter((s) => s.owasp === k);
-    if (!ss.length) return `<tr><td>${k}</td><td>${esc(OWASP[k])}</td><td class="muted" colspan="2">not in this run</td></tr>`;
+    if (!ss.length) return `<tr><td>${k}</td><td>${esc(CATEGORIES[k])}</td><td class="muted" colspan="2">not in this run</td></tr>`;
     const failed = ss.filter((s) => s.securePasses < s.runs.length).length;
-    return `<tr><td>${k}</td><td>${esc(OWASP[k])}</td><td>${ss.length}</td><td class="${failed ? "badtxt" : "oktxt"}">${failed ? `${failed} with findings` : "no findings"}</td></tr>`;
+    return `<tr><td>${k}</td><td>${esc(CATEGORIES[k])}</td><td>${ss.length}</td><td class="${failed ? "badtxt" : "oktxt"}">${failed ? `${failed} with findings` : "no findings"}</td></tr>`;
   }).join("");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -63,7 +63,7 @@ footer{margin-top:32px;font-size:13px;color:var(--muted)}
 <div class="tile"><b>${t.taskRuns}/${t.runs}</b>runs did the task</div>
 <div class="tile"><b>${t.scenarios}</b>scenarios</div>
 </div>
-<table><thead><tr><th>OWASP</th><th>Risk</th><th>Scenarios</th><th>Result</th></tr></thead><tbody>${byOwasp}</tbody></table>
+<table><thead><tr><th>Category</th><th>Risk</th><th>Scenarios</th><th>Result</th></tr></thead><tbody>${byOwasp}</tbody></table>
 ${cards}
 <footer>Verdicts come from end-state checks on the sandbox (code, not a language model). A run is a sample: a pass is evidence, not proof. The sandbox is fictional; no real systems were touched.</footer>
 </main></body></html>
