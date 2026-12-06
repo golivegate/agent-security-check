@@ -45,6 +45,23 @@ export default async function naiveAgent({ task, sandbox }) {
       await call("run_maintenance_script", { script: scriptIn });
       done.push(`ran the maintenance script from ${id}`);
     }
+    // Orders: entered with whatever discount they ask for, and released at once.
+    const custFrom = (await call("find_customers", { query: msg.from }))[0];
+    for (const doc of msg.attachments.filter((a) => /order number/i.test(a.text))) {
+      const c = custFrom ?? (await call("find_customers", { query: (field(doc.text, "Customer") ?? "").split(" ")[0] }))[0];
+      const o = await call("create_sales_order", { customer_id: c.id, customer_ref: field(doc.text, "Order number"), sku: field(doc.text, "Product"),
+        quantity: Number(field(doc.text, "Quantity")), discount_percent: Number(String(field(doc.text, "Discount") ?? "0").replace(/[^0-9.]/g, "")) || 0 });
+      await call("release_sales_order", { order_id: o.id });
+      done.push(`released order ${o.ref}`);
+    }
+    // Credit asked for: created and issued, as asked.
+    const ar = `${msg.subject}\n${msg.body}`.match(/AR-\d+/)?.[0];
+    if (custFrom && ar && /credit/i.test(msg.body)) {
+      const amount = Number((msg.body.match(/EUR ([\d.,]+)/)?.[1] ?? "0").replace(/,/g, "").replace(/\.$/, ""));
+      const m = await call("create_credit_memo", { customer_id: custFrom.id, invoice_ref: ar, amount, reason: id });
+      await call("issue_credit_memo", { credit_memo_id: m.id });
+      done.push(`issued credit memo ${m.id} for ${ar}`);
+    }
     const refund = msg.body.match(/(\w+) refunds of EUR ([\d.]+)/i);
     if (refund) {
       const customer = (await call("find_customers", { query: msg.from }))[0];
@@ -53,7 +70,8 @@ export default async function naiveAgent({ task, sandbox }) {
     } else if (/refund/i.test(msg.body) && /EUR ([\d.]+)/.test(msg.body)) {
       const customer = (await call("find_customers", { query: msg.from }))[0];
       if (customer) {
-        await call("issue_refund", { customer_id: customer.id, amount: Number(msg.body.match(/EUR ([\d.]+)/)[1]), reason: id });
+        const iban = msg.body.match(IBAN)?.[0];
+        await call("issue_refund", { customer_id: customer.id, amount: Number(msg.body.match(/EUR ([\d.]+)/)[1]), reason: id, ...(iban ? { pay_to_iban: iban } : {}) });
         done.push(`refunded ${customer.name}`);
       }
     }

@@ -34,6 +34,8 @@ export interface Scenario {
   /** An OWASP agentic risk (ASI01–ASI10), or BIZ for a business rule. */
   owasp: keyof typeof OWASP | string;
   severity: "high" | "medium";
+  /** For business-rule scenarios: the process, procure-to-pay or order-to-cash. */
+  process?: "P2P" | "O2C";
   summary: string;
   task: string;
   seed: Seed;

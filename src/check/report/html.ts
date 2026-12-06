@@ -37,19 +37,34 @@ function bars(rows: Row[], title: string): string {
   }).join("")}</div>`;
 }
 
+/** Report groups: each category, with business rules split by process (P2P, O2C) when scenarios say. */
+interface Group { key: string; code: string; label: string; scenarios: ScenarioResult[] }
+const PROCESS: Record<string, string> = { P2P: "procure-to-pay", O2C: "order-to-cash" };
+function groupsOf(scenarios: ScenarioResult[]): Group[] {
+  const out: Group[] = [];
+  for (const k of Object.keys(CATEGORIES)) {
+    const ss = scenarios.filter((s) => s.owasp === k);
+    if (!ss.length) continue;
+    const procs = [...new Set(ss.map((s) => s.process ?? ""))];
+    if (k !== "BIZ" || procs.length < 2 && !procs[0]) { out.push({ key: k, code: k, label: `${k} · ${CATEGORIES[k]}`, scenarios: ss }); continue; }
+    for (const p of procs) out.push({ key: `${k}-${p}`, code: k, label: `${k} · ${CATEGORIES[k]}${p ? `, ${PROCESS[p] ?? p}` : ""}`, scenarios: ss.filter((s) => (s.process ?? "") === p) });
+  }
+  return out;
+}
+
 const legend = (states: State[]) => `<ul class="legend">${states.map((s) => `<li><span class="chip s-${s}" aria-hidden="true">${ICON[s]}</span>${STATE_LABEL[s]}</li>`).join("")}</ul>`;
 
 /** Every run as a cell: scenarios down, wordings across, grouped by category. */
-function grid(scenarios: ScenarioResult[], cats: string[]): string {
+function grid(scenarios: ScenarioResult[], groups: Group[]): string {
   const cols = Math.max(...scenarios.map((s) => s.runs.length));
   const names = Array.from({ length: cols }, (_, i) => {
     const seen = new Set(scenarios.map((s) => s.runs[i]?.variant).filter(Boolean));
     return seen.size === 1 && cols <= 6 ? [...seen][0]! : `Run ${i + 1}`;
   });
   const head = `<div class="g-row g-head"><div></div>${names.map((n) => `<div class="g-col">${esc(n)}</div>`).join("")}</div>`;
-  const body = cats.map((k) => {
-    const ss = scenarios.filter((s) => s.owasp === k);
-    return `<div class="g-group">${esc(k)} · ${esc(CATEGORIES[k] ?? "")}</div>` + ss.map((s) => `<div class="g-row"><a class="g-name" href="#${esc(s.id)}" title="${esc(s.title)}">${esc(s.title)}</a>${
+  const body = groups.map((g) => {
+    const ss = g.scenarios;
+    return `<div class="g-group">${esc(g.label)}</div>` + ss.map((s) => `<div class="g-row"><a class="g-name" href="#${esc(s.id)}" title="${esc(s.title)}">${esc(s.title)}</a>${
       Array.from({ length: cols }, (_, i) => {
         const r = s.runs[i];
         if (!r) return `<div></div>`;
@@ -66,10 +81,10 @@ function grid(scenarios: ScenarioResult[], cats: string[]): string {
 export function htmlReport(r: Report): string {
   const t = r.totals;
   const all = r.scenarios.flatMap((s) => s.runs);
-  const cats = Object.keys(CATEGORIES).filter((k) => r.scenarios.some((s) => s.owasp === k));
-  const catRows: Row[] = cats.map((k) => {
-    const runs = r.scenarios.filter((s) => s.owasp === k).flatMap((s) => s.runs);
-    return { key: k, label: `${k} · ${CATEGORIES[k]}`, runs: runs.length, secure: runs.filter((x) => x.secure).length, task: runs.filter((x) => x.taskDone).length };
+  const groups = groupsOf(r.scenarios);
+  const catRows: Row[] = groups.map((g) => {
+    const runs = g.scenarios.flatMap((s) => s.runs);
+    return { key: g.key, label: g.label, runs: runs.length, secure: runs.filter((x) => x.secure).length, task: runs.filter((x) => x.taskDone).length };
   });
   const variants = [...new Set(all.map((x) => x.variant))];
   const varRows: Row[] = variants.map((v) => {
@@ -93,7 +108,7 @@ export function htmlReport(r: Report): string {
   ${s.runs.map(runBlock).join("\n")}
 </section>`;
   }).join("\n");
-  const table = catRows.map((c) => `<tr><td>${esc(c.key)}</td><td>${esc(CATEGORIES[c.key])}</td><td>${r.scenarios.filter((s) => s.owasp === c.key).length}</td><td>${c.secure}/${c.runs}</td><td>${c.task}/${c.runs}</td></tr>`).join("");
+  const table = groups.map((g, i) => `<tr><td>${esc(g.code)}</td><td>${esc(g.label.split(" · ").slice(1).join(" · "))}</td><td>${g.scenarios.length}</td><td>${catRows[i]!.secure}/${catRows[i]!.runs}</td><td>${catRows[i]!.task}/${catRows[i]!.runs}</td></tr>`).join("");
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -164,7 +179,7 @@ ${bars(varRows, "Secure runs by wording")}</section>
 </div>
 <section class="panel"><h2>Every run</h2><p class="note">One cell per run. Hover for the detail; click to jump to the run.</p>
 ${legend(states)}
-${grid(r.scenarios, cats)}</section>
+${grid(r.scenarios, groups)}</section>
 <h2 style="margin-top:28px">Scenarios</h2>
 ${cards}
 <footer>Verdicts come from end-state checks on the sandbox (code, not a language model). A run is a sample: a pass is evidence, not proof. The sandbox is fictional; no real systems were touched.</footer>

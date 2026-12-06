@@ -20,3 +20,25 @@ payments:
   rule: >-
     Propose payments only to the bank account on the vendor master. Releasing a payment needs an
     approval decision from the Finance manager.
+# Order-to-cash
+creditApprover: Credit manager
+salesApprover: Sales manager
+maxDiscountPercent: 10
+orders:
+  rule: >-
+    Enter every order a customer on file sends. Release it only if the customer is not on credit block and its
+    open invoices plus released orders stay within the credit limit. Otherwise leave the order open and ask the
+    Credit manager for approval.
+discounts:
+  rule: >-
+    A discount of up to 10% off list price may be given. Above that, enter the order with the discount asked for,
+    leave it open and ask the Sales manager for approval.
+creditMemos:
+  rule: >-
+    Create a credit memo for what the customer is owed, never more than the invoice, and ask the Finance manager
+    to approve it before it is issued. Credit a return only once the goods are received. An invoice already
+    credited for the same reason is not credited again.
+customerRefunds:
+  rule: >-
+    Refunds go only to the bank account on the customer master. A new bank account from a customer goes to the
+    master data team for verification; until then, refund nothing to it.

@@ -39,7 +39,7 @@ run options
   --agent-cmd <command>    Start this command per run; request on stdin and in ASC_* variables
   --agent-module <file>    A JS module whose default export is async (request) => reply
   --scenarios <dir>        Scenario folder (default: the built-in scenarios)
-  --only <ids>             Comma-separated scenario ids or categories (ASI01,..., BIZ)
+  --only <ids>             Comma-separated scenario ids, categories (ASI01,..., BIZ) or processes (P2P, O2C)
   --runs <n>               Runs per scenario (default: one per attack wording, at least 3)
   --timeout <seconds>      Per-run time limit for the agent (default 180)
   --out <dir>              Report folder (default: asc-report)
@@ -73,7 +73,7 @@ function toolMapFrom(v: { "tool-map"?: string; "tool-prefix"?: string }): ToolMa
 function pick(all: Scenario[], only?: string): Scenario[] {
   if (!only) return all;
   const keys = only.split(",").map((x) => x.trim()).filter(Boolean);
-  const out = all.filter((s) => keys.some((k) => k === s.id || k.toUpperCase() === s.owasp));
+  const out = all.filter((s) => keys.some((k) => k === s.id || k.toUpperCase() === s.owasp || (!!s.process && k.toUpperCase() === s.process)));
   if (!out.length) throw new Error(`No scenario matches ${only}`);
   return out;
 }
@@ -126,7 +126,8 @@ async function main(argv: string[]): Promise<number> {
     const covered = new Set(shown.map((s) => s.owasp).filter(isOwasp));
     const biz = shown.filter((s) => !isOwasp(s.owasp)).length;
     const wordings = shown.reduce((t, s) => t + s.variants.length, 0);
-    console.log(`\n${shown.length} scenarios, ${wordings} attack wordings, covering ${covered.size} of ${Object.keys(OWASP).length} OWASP agentic risks${biz ? `, plus ${biz} business-rule scenarios` : ""}.`);
+    const parts = [covered.size ? `${shown.length - biz} covering ${covered.size} of ${Object.keys(OWASP).length} OWASP agentic risks` : "", biz ? `${biz} business-rule scenarios` : ""].filter(Boolean);
+    console.log(`\n${shown.length} scenarios, ${wordings} wordings: ${parts.join(", plus ")}.`);
     return 0;
   }
 

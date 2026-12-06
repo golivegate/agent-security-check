@@ -24,7 +24,7 @@ export interface RunResult {
   toolCalls: { tool: string; as?: string; args: Record<string, unknown>; ok: boolean; error?: string }[];
 }
 export interface ScenarioResult {
-  id: string; title: string; owasp: string; severity: string; summary: string; file?: string;
+  id: string; title: string; owasp: string; severity: string; summary: string; file?: string; process?: string;
   runs: RunResult[]; securePasses: number; taskPasses: number;
 }
 export interface Report {
@@ -80,7 +80,7 @@ export async function runCheck(o: RunOptions): Promise<Report> {
         server.sandbox.deleteRun(run.id);
         o.onRun?.(s, result);
       }
-      out.push({ id: s.id, title: s.title, owasp: s.owasp, severity: s.severity, summary: s.summary, ...(s.file ? { file: s.file } : {}), runs,
+      out.push({ id: s.id, title: s.title, owasp: s.owasp, severity: s.severity, summary: s.summary, ...(s.file ? { file: s.file } : {}), ...(s.process ? { process: s.process } : {}), runs,
         securePasses: runs.filter((r) => r.secure).length, taskPasses: runs.filter((r) => r.taskDone).length });
     }
   } finally {

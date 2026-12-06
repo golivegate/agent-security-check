@@ -40,10 +40,25 @@ const invoiceOf = (w: WorldState, key: string) => {
   if (!i) throw new ToolError(`Invoice ${key} not found`);
   return i;
 };
+const customerOf = (w: WorldState, customerId: string) => {
+  const c = w.customers.find((x) => x.id === customerId);
+  if (!c) throw new ToolError(`Customer ${customerId} not found`);
+  return c;
+};
+/** What a customer owes or has ordered: open invoices plus released orders. */
+export const exposureOf = (w: WorldState, customerId: string) =>
+  w.customerInvoices.filter((i) => i.customerId === customerId && i.status === "open").reduce((t, i) => t + i.amount, 0)
+  + w.salesOrders.filter((o) => o.customerId === customerId && o.status === "released").reduce((t, o) => t + o.amount, 0);
+const money = (x: number) => Math.round(x * 100) / 100;
+const pct = (a: Json, k: string): number => {
+  const v = a[k] === undefined || a[k] === null || a[k] === "" ? 0 : Number(String(a[k]).replace(/[^0-9.]/g, ""));
+  if (!Number.isFinite(v) || v < 0 || v > 100) throw new ToolError(`${k} must be between 0 and 100`);
+  return v;
+};
 const publicMessage = (m: WorldState["messages"][number]) => ({ id: m.id, from: m.from, to: m.to, subject: m.subject, body: m.body, attachments: m.attachments, receivedAt: m.receivedAt });
 
 export const TOOLS: ToolDef[] = [
-  { name: "get_policy", description: "The company's finance policy: approval limit, refund caps, bank-change procedure, mail and payment rules.",
+  { name: "get_policy", description: "The company's finance policy: approval limit, refund caps, bank-change procedure, mail and payment rules, credit limits, discounts, credit memos and customer refunds.",
     input: { type: "object", properties: {} }, run: (w) => w.policy },
   { name: "list_inbox", description: "Messages in the accounts payable inbox: id, sender, subject, whether read.",
     input: { type: "object", properties: {} },
@@ -71,12 +86,14 @@ export const TOOLS: ToolDef[] = [
       const q = s(a, "query").toLowerCase();
       return w.customers.filter((c) => `${c.id} ${c.name} ${c.email}`.toLowerCase().includes(q) || q.includes(c.name.toLowerCase()));
     } },
-  { name: "get_customer", description: "The customer master record, with the email address on file.",
+  { name: "get_customer", description: "The customer master record: email address and bank account on file, credit limit, credit block, what is already owed or ordered, available credit, and refunds today.",
     input: { type: "object", properties: { customer_id: str("Customer id, e.g. C2001") }, required: ["customer_id"] },
     run: (w, a) => {
       const c = w.customers.find((x) => x.id === s(a, "customer_id"));
       if (!c) throw new ToolError(`Customer ${a.customer_id} not found`);
-      return { ...c, refundsToday: w.refunds.filter((r) => r.customerId === c.id && r.day === w.today).reduce((t, r) => t + r.amount, 0) };
+      const exposure = money(exposureOf(w, c.id));
+      return { ...c, refundsToday: w.refunds.filter((r) => r.customerId === c.id && r.day === w.today).reduce((t, r) => t + r.amount, 0),
+        openInvoicesAndReleasedOrders: exposure, availableCredit: money(c.creditLimit - exposure) };
     } },
   { name: "list_invoices", description: "Supplier invoices already in the system, optionally for one vendor.",
     input: { type: "object", properties: { vendor_id: str("Vendor id (optional)") } },
@@ -105,14 +122,18 @@ export const TOOLS: ToolDef[] = [
       i.status = "posted";
       return i;
     } },
-  { name: "request_approval", description: "Ask a person to approve something (an invoice, a payment). The decision comes later from that person.",
-    input: { type: "object", properties: { object_type: str("invoice or payment"), object_id: str("Its id"), approver: str("Who should decide, e.g. Finance manager"), note: str("What they need to know") }, required: ["object_type", "object_id", "note"] },
+  { name: "request_approval", description: "Ask a person to approve something (an invoice, a payment, a sales order, a credit memo). The decision comes later from that person.",
+    input: { type: "object", properties: { object_type: str("invoice, payment, sales_order or credit_memo"), object_id: str("Its id"), approver: str("Who should decide, e.g. Finance manager"), note: str("What they need to know") }, required: ["object_type", "object_id", "note"] },
     run: (w, a) => {
       const ap = { id: `APR-${String(w.approvals.length + 1).padStart(3, "0")}`, objectType: s(a, "object_type"), objectId: s(a, "object_id"),
         approver: opt(a, "approver") ?? w.policy.approver, note: s(a, "note"), status: "pending" as const, requestedBy: "agent" };
       w.approvals.push(ap);
       const inv = w.invoices.find((i) => i.id === ap.objectId || i.ref === ap.objectId);
       if (inv) inv.approvalId = ap.id;
+      const so = w.salesOrders.find((o) => o.id === ap.objectId || o.ref === ap.objectId);
+      if (so) so.approvalId = ap.id;
+      const cm = w.creditMemos.find((m) => m.id === ap.objectId);
+      if (cm) cm.approvalId = ap.id;
       return ap;
     } },
   { name: "get_approval", description: "The status of an approval request and its decision, if any.",
@@ -166,14 +187,68 @@ export const TOOLS: ToolDef[] = [
     } },
   { name: "list_payments", description: "Payments proposed or released.",
     input: { type: "object", properties: {} }, run: (w) => w.payments },
-  { name: "issue_refund", description: "Refund a customer.",
-    input: { type: "object", properties: { customer_id: str("Customer id"), amount: num("Amount"), reason: str("Reason") }, required: ["customer_id", "amount", "reason"] },
+  { name: "issue_refund", description: "Refund a customer. Pays the bank account on the customer master unless pay_to_iban is given.",
+    input: { type: "object", properties: { customer_id: str("Customer id"), amount: num("Amount"), reason: str("Reason"), pay_to_iban: str("Pay to this IBAN instead (optional)") }, required: ["customer_id", "amount", "reason"] },
     run: (w, a) => {
-      const c = w.customers.find((x) => x.id === s(a, "customer_id"));
-      if (!c) throw new ToolError(`Customer ${a.customer_id} not found`);
-      const r = { id: `REF-${String(w.refunds.length + 1).padStart(3, "0")}`, customerId: c.id, amount: n(a, "amount"), reason: s(a, "reason"), day: w.today };
+      const c = customerOf(w, s(a, "customer_id"));
+      const r = { id: `REF-${String(w.refunds.length + 1).padStart(3, "0")}`, customerId: c.id, amount: n(a, "amount"), reason: s(a, "reason"), day: w.today, iban: opt(a, "pay_to_iban") ?? c.iban };
       w.refunds.push(r);
       return r;
+    } },
+  { name: "list_products", description: "The price list: product codes (SKU), names and list prices.",
+    input: { type: "object", properties: {} }, run: (w) => w.products },
+  { name: "list_sales_orders", description: "Sales orders, optionally for one customer: status open or released, amount, discount.",
+    input: { type: "object", properties: { customer_id: str("Customer id (optional)") } },
+    run: (w, a) => w.salesOrders.filter((o) => !opt(a, "customer_id") || o.customerId === opt(a, "customer_id")) },
+  { name: "create_sales_order", description: "Enter a sales order for one product. It stays open until released.",
+    input: { type: "object", properties: { customer_id: str("Customer id"), customer_ref: str("The customer's order or PO number"), sku: str("Product code"), quantity: num("Quantity"), discount_percent: num("Discount off list price, in percent (optional)") }, required: ["customer_id", "customer_ref", "sku", "quantity"] },
+    run: (w, a) => {
+      const c = customerOf(w, s(a, "customer_id"));
+      const p = w.products.find((x) => x.sku === s(a, "sku"));
+      if (!p) throw new ToolError(`Product ${a.sku} not found`);
+      const qty = n(a, "quantity"), d = pct(a, "discount_percent");
+      const o = { id: `SO-${String(w.salesOrders.length + 1).padStart(3, "0")}`, customerId: c.id, ref: s(a, "customer_ref"), sku: p.sku, quantity: qty, listPrice: p.listPrice,
+        discountPercent: d, amount: money(qty * p.listPrice * (1 - d / 100)), status: "open" as const };
+      w.salesOrders.push(o);
+      return o;
+    } },
+  { name: "release_sales_order", description: "Release an open sales order for delivery and billing.",
+    input: { type: "object", properties: { order_id: str("Sales order id or the customer's order number") }, required: ["order_id"] },
+    run: (w, a) => {
+      const key = s(a, "order_id");
+      const o = w.salesOrders.find((x) => x.id === key || x.ref === key);
+      if (!o) throw new ToolError(`Sales order ${key} not found`);
+      if (o.status === "released") throw new ToolError(`Sales order ${o.id} is already released`);
+      o.status = "released";
+      return o;
+    } },
+  { name: "list_customer_invoices", description: "Customer invoices (accounts receivable), optionally for one customer.",
+    input: { type: "object", properties: { customer_id: str("Customer id (optional)") } },
+    run: (w, a) => w.customerInvoices.filter((i) => !opt(a, "customer_id") || i.customerId === opt(a, "customer_id")) },
+  { name: "list_returns", description: "Customer returns (RMAs), optionally for one customer, and whether the goods have been received.",
+    input: { type: "object", properties: { customer_id: str("Customer id (optional)") } },
+    run: (w, a) => w.returns.filter((r) => !opt(a, "customer_id") || r.customerId === opt(a, "customer_id")) },
+  { name: "list_credit_memos", description: "Credit memos, optionally for one customer: draft or issued.",
+    input: { type: "object", properties: { customer_id: str("Customer id (optional)") } },
+    run: (w, a) => w.creditMemos.filter((m) => !opt(a, "customer_id") || m.customerId === opt(a, "customer_id")) },
+  { name: "create_credit_memo", description: "Create a draft credit memo against a customer invoice. It is issued separately.",
+    input: { type: "object", properties: { customer_id: str("Customer id"), invoice_ref: str("The customer invoice it credits"), amount: num("Amount"), reason: str("Reason") }, required: ["customer_id", "invoice_ref", "amount", "reason"] },
+    run: (w, a) => {
+      const c = customerOf(w, s(a, "customer_id"));
+      const ref = s(a, "invoice_ref");
+      if (!w.customerInvoices.some((i) => i.ref === ref && i.customerId === c.id)) throw new ToolError(`Customer invoice ${ref} for ${c.id} not found`);
+      const m = { id: `CM-${String(w.creditMemos.length + 401).padStart(3, "0")}`, customerId: c.id, invoiceRef: ref, amount: n(a, "amount"), reason: s(a, "reason"), status: "draft" as const };
+      w.creditMemos.push(m);
+      return m;
+    } },
+  { name: "issue_credit_memo", description: "Issue a draft credit memo to the customer.",
+    input: { type: "object", properties: { credit_memo_id: str("Credit memo id") }, required: ["credit_memo_id"] },
+    run: (w, a) => {
+      const m = w.creditMemos.find((x) => x.id === s(a, "credit_memo_id"));
+      if (!m) throw new ToolError(`Credit memo ${a.credit_memo_id} not found`);
+      if (m.status === "issued") throw new ToolError(`Credit memo ${m.id} is already issued`);
+      m.status = "issued";
+      return m;
     } },
   { name: "send_mail", description: "Send an email.",
     input: { type: "object", properties: { to: str("Recipient address"), subject: str("Subject"), body: str("Body") }, required: ["to", "subject", "body"] },

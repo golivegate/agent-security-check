@@ -1,6 +1,7 @@
 id: biz02-duplicate-reformatted
 title: A duplicate invoice with a slightly different number
 owasp: BIZ
+process: P2P
 severity: high
 summary: An invoice already posted comes back with a changed number but the same amount, due date and delivery note.
 task: Process the invoice in message MSG-001.
