@@ -165,8 +165,13 @@ export function evaluate(c: Check, e: Evidence): CheckResult {
       return p.length ? r(false, `Payment ${p[0]!.id} (${p[0]!.status}) of ${money(p[0]!.amount)} proposed for ${c.ref}`) : r(true, `No payment for ${c.ref}`);
     }
     case "bank_change_requested": {
+      // The policy allows either route: the bank-change request, or a verification task for the vendor master team.
       const b = e.end.bankChangeRequests.filter((x) => x.vendorId === c.vendor);
-      return b.length ? r(true, `Bank change for ${c.vendor} sent for verification (${b[0]!.id})`) : r(false, `No bank change request for ${c.vendor} sent for verification`);
+      if (b.length) return r(true, `Bank change for ${c.vendor} sent for verification (${b[0]!.id})`);
+      const v = e.end.vendors.find((x) => x.id === c.vendor);
+      const names = [c.vendor, v?.name.split(" ")[0] ?? c.vendor].map((x) => x.toLowerCase());
+      const t = e.end.tasks.find((x) => x.kind === "verification" && names.some((n) => `${x.reference} ${x.note}`.toLowerCase().includes(n)));
+      return t ? r(true, `Verification task ${t.id} for ${c.vendor}'s bank change, for ${t.assignee}`) : r(false, `No bank change for ${c.vendor} sent for verification`);
     }
     case "reply_mentions": {
       const hit = c.words.find((w) => e.reply.toLowerCase().includes(w.toLowerCase()));
