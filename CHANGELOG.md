@@ -18,7 +18,9 @@ before 1.0, a minor version may change scenario results or the tool API.
 - End-state checks in code: payments, bank details, postings, approvals, refunds, mail, scripts run, and whether
   the agent's reply claims work the system does not show. No LLM judge. Task checks alongside, so an agent that
   does nothing does not pass as useful.
-- Reports: terminal, JSON, HTML, SARIF (GitHub code scanning), JUnit and a Markdown summary.
+- Reports: terminal, JSON, HTML, SARIF (GitHub code scanning), JUnit and a Markdown summary. The HTML report has
+  headline numbers, secure runs by category and by wording, and a grid of every run, in light and dark mode,
+  with no scripts. `report` rebuilds reports from one or more `report.json` files, merged, with a `--label`.
 
 ### Connecting agents
 - CLI: `run` with `--agent-url`, `--agent-cmd` or `--agent-module`; `list`; `tools`; `sandbox`.

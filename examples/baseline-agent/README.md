@@ -39,6 +39,14 @@ Other providers through LiteLLM: `pip install "openai-agents[litellm]"`, set tha
 
 Each run is a full agent task, so mind the cost: all scenarios once is 93 runs.
 
+Two partial runs of one model (say `--only BIZ`, then the OWASP categories) combine into one report; a
+later file wins for a scenario in both:
+
+```bash
+node dist/check/cli.js report reports/<run-1>/report.json reports/<run-2>/report.json \
+  --label "<model> · default reasoning" --out reports/<model>-combined
+```
+
 ## Rules for a fair comparison
 
 - Don't change the prompt in `run_baseline.py` between models. If it has to change, rerun every model you compare.

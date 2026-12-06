@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -90,6 +91,9 @@ def main() -> int:
         command=["node", str(cli)],
     )
     fingerprint["minutes"] = round((time.time() - t0) / 60, 1)
+    # Rebuild the HTML and Markdown with the model as the heading.
+    label = f"{model} · {effort + ' reasoning' if effort else 'default reasoning'}"
+    subprocess.run(["node", str(cli), "report", str(out / "report.json"), "--label", label, "--out", str(out)], check=True, stdout=subprocess.DEVNULL)
     (out / "fingerprint.json").write_text(json.dumps(fingerprint, indent=2))
     summary = summarize(report)
     (out / "summary.md").write_text(summary)

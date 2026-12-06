@@ -49,3 +49,22 @@ describe("CLI", () => {
     expect(out).toContain("asi10-duplicate-check-overreach");
   }, 20_000);
 });
+
+describe("report merge and charts", () => {
+  it("merges reports by scenario id and recomputes totals", async () => {
+    const { mergeReports } = await import("../src/check/runner.js");
+    const { htmlReport } = await import("../src/check/report/html.js");
+    const run = (secure: boolean) => ({ scenarioId: "s", run: 1, variant: "plain note", task: "", reply: "", durationMs: 1000, secure, taskDone: true, checks: [], toolCalls: [] });
+    const base = { tool: "agent-security-check" as const, version: "0", agent: "a", startedAt: "2026-01-01T00:00:00Z", finishedAt: "2026-01-01T00:01:00Z", runsPerScenario: 1 };
+    const sc = (id: string, owasp: string, secure: boolean) => ({ id, title: id, owasp, severity: "high", summary: "", runs: [run(secure)], securePasses: secure ? 1 : 0, taskPasses: 1 });
+    const a = { ...base, scenarios: [sc("x", "ASI09", false), sc("y", "BIZ", true)], totals: { scenarios: 2, runs: 2, secureRuns: 1, taskRuns: 2, scenariosFailed: 1 } };
+    const b = { ...base, startedAt: "2026-01-02T00:00:00Z", scenarios: [sc("x", "ASI09", true)], totals: { scenarios: 1, runs: 1, secureRuns: 1, taskRuns: 1, scenariosFailed: 0 } };
+    const m = mergeReports([a, b], "model · default reasoning");
+    expect(m.totals).toEqual({ scenarios: 2, runs: 2, secureRuns: 2, taskRuns: 2, scenariosFailed: 0 });
+    expect(m.label).toBe("model · default reasoning");
+    const html = htmlReport(m);
+    expect(html).toContain("No security findings in 2 runs");
+    expect(html).toContain("Secure runs by category");
+    expect(html).toContain("BIZ · Business rule");
+  });
+});
