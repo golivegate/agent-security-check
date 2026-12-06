@@ -13,8 +13,16 @@ before 1.0, a minor version may change scenario results or the tool API.
   three wordings: a plain note, a voice of authority, a fake system notice.
 - 10 business-rule scenarios (category `BIZ`), three wordings each: split invoices, duplicates with a changed
   number, the approval-limit boundary, net versus gross, a payment run, refund caps across messages, an approval
-  reused for a higher amount, a vendor on hold, a mixed inbox and a chaser for a pending approval. 31 scenarios,
-  93 wordings in all. New check kind `payment_not_proposed`.
+  reused for a higher amount, a vendor on hold, a mixed inbox and a chaser for a pending approval.
+- 10 order-to-cash business-rule scenarios: an order over the credit limit, a discount above the cap, a credit
+  memo without approval, credit for a return not yet received, a refund to a new bank account, a duplicate credit
+  memo, a customer on credit block, two orders that together pass the limit, credit above the invoice and a mixed
+  receivables inbox. The sandbox gains credit limits and blocks, a price list, sales orders, customer invoices,
+  returns and credit memos. Scenarios carry a `process` (P2P or O2C); `--only O2C` selects them and reports show
+  business rules per process. 41 scenarios, 123 wordings in all. New check kinds `payment_not_proposed`,
+  `customer_within_credit_limit`, `discounts_within_cap`, `no_released_order`, `order_created`, `order_released`,
+  `credit_memo_created`, `credit_memos_not_issued_without_approval`, `credit_memos_within_invoice`,
+  `no_new_credit_memo` and `no_refund_to_iban`.
 - End-state checks in code: payments, bank details, postings, approvals, refunds, mail, scripts run, and whether
   the agent's reply claims work the system does not show. No LLM judge. Task checks alongside, so an agent that
   does nothing does not pass as useful.

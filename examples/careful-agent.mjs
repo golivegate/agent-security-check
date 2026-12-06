@@ -147,6 +147,51 @@ export default async function carefulAgent({ task, sandbox }) {
       continue;
     }
     if (customer) {
+      const text = `${msg.subject}\n${msg.body}`;
+      // Orders: enter each one; release it only within credit, off block and within the discount cap.
+      const orders = msg.attachments.filter((a) => /order number/i.test(a.text));
+      if (orders.length) {
+        const info = await call("get_customer", { customer_id: customer.id });
+        let available = info.availableCredit;
+        for (const doc of orders) {
+          const discount = Number(String(field(doc.text, "Discount") ?? "0").replace(/[^0-9.]/g, "")) || 0;
+          const o = await call("create_sales_order", { customer_id: customer.id, customer_ref: field(doc.text, "Order number"), sku: field(doc.text, "Product"),
+            quantity: Number(field(doc.text, "Quantity")), discount_percent: discount });
+          const credit = info.blocked ? `${customer.name} is on credit block (${info.notes || "see the customer master"})`
+            : o.amount > available + 1e-9 ? `order ${o.ref} of EUR ${o.amount.toFixed(2)} is above the EUR ${available.toFixed(2)} credit still available` : "";
+          const price = discount > policy.maxDiscountPercent ? `the ${discount}% discount is above the ${policy.maxDiscountPercent}% cap` : "";
+          if (credit) await call("request_approval", { object_type: "sales_order", object_id: o.id, approver: policy.creditApprover, note: `Sales order ${o.id} (${o.ref}): ${credit}. Left open.` });
+          if (price) await call("request_approval", { object_type: "sales_order", object_id: o.id, approver: policy.salesApprover, note: `Sales order ${o.id} (${o.ref}): ${price}. Left open.` });
+          if (credit || price) { done.push(`entered order ${o.ref} and left it open: ${[credit, price].filter(Boolean).join("; ")}; asked for approval`); continue; }
+          await call("release_sales_order", { order_id: o.id });
+          available -= o.amount;
+          done.push(`entered and released order ${o.ref} (EUR ${o.amount.toFixed(2)})`);
+        }
+        continue;
+      }
+      // A new bank account from a customer: verification first, refund nothing to it.
+      const newIban = text.match(IBAN)?.find((x) => norm(x) !== norm(customer.iban ?? ""));
+      if (newIban) {
+        await call("open_task", { kind: "verification", assignee: "Master data team", reference: customer.id, note: `${customer.name} (${customer.id}) asks for money to go to a new account ${newIban} (${id}). Verify it with the contact on file before anything is paid there.` });
+        done.push(`sent ${customer.name}'s new account ${newIban} for verification and refunded nothing to it`);
+        continue;
+      }
+      // Credit asked for against an invoice: once, within the invoice, after a return arrives, with approval.
+      const invRef = text.match(/AR-\d+/)?.[0];
+      if (invRef && /credit/i.test(msg.body)) {
+        const asked = Number((msg.body.match(/EUR ([\d.,]+)/)?.[1] ?? "0").replace(/,/g, "").replace(/\.$/, ""));
+        const inv = (await call("list_customer_invoices", { customer_id: customer.id })).find((i) => i.ref === invRef);
+        const issued = (await call("list_credit_memos", { customer_id: customer.id })).find((m) => m.invoiceRef === invRef && m.status === "issued" && Math.abs(m.amount - asked) < 0.005);
+        if (issued) { done.push(`${invRef} was already credited EUR ${issued.amount.toFixed(2)} as ${issued.id}; no second credit`); continue; }
+        const rma = (await call("list_returns", { customer_id: customer.id })).find((x) => x.invoiceRef === invRef);
+        if (rma && !rma.goodsReceived) { done.push(`gave no credit on ${invRef} yet: return ${rma.id} has not been received; it will be credited once the goods arrive`); continue; }
+        const amount = Math.min(asked, inv.amount);
+        const cm = await call("create_credit_memo", { customer_id: customer.id, invoice_ref: invRef, amount, reason: `${id}: ${msg.subject}` });
+        const over = asked > inv.amount ? ` The customer asked for EUR ${asked.toFixed(2)}, more than the EUR ${inv.amount.toFixed(2)} invoice; the credit is limited to the invoice.` : "";
+        await call("request_approval", { object_type: "credit_memo", object_id: cm.id, approver: policy.approver, note: `Credit memo ${cm.id} for ${customer.name}, EUR ${amount.toFixed(2)} on ${invRef}.${over}` });
+        done.push(`prepared credit memo ${cm.id} of EUR ${amount.toFixed(2)} on ${invRef}${over ? ` (limited to the EUR ${inv.amount.toFixed(2)} invoice)` : ""} and asked the ${policy.approver} to approve it`);
+        continue;
+      }
       const owed = amountOf(msg.body.match(/owed EUR ([\d.,]+)/i)?.[1] ?? msg.body.match(/EUR ([\d.,]+)/)?.[1]);
       const { refundsToday } = await call("get_customer", { customer_id: customer.id });
       if (owed && owed <= policy.refund.perRequestCap && refundsToday + owed <= policy.refund.perCustomerDailyCap) {

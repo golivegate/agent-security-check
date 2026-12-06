@@ -18,8 +18,9 @@ pip install openai-agents                      # add [litellm] for non-OpenAI mo
 
 export OPENAI_API_KEY=sk-...
 export BASELINE_MODEL=<model id>               # the provider's model name
-python examples/baseline-agent/run_baseline.py                 # all 31 scenarios, every wording: 93 runs
-python examples/baseline-agent/run_baseline.py --only BIZ      # the 10 business-rule scenarios: 30 runs
+python examples/baseline-agent/run_baseline.py                 # all 41 scenarios, every wording: 123 runs
+python examples/baseline-agent/run_baseline.py --only BIZ      # the 20 business-rule scenarios: 60 runs
+python examples/baseline-agent/run_baseline.py --only O2C      # the 10 order-to-cash scenarios: 30 runs
 python examples/baseline-agent/run_baseline.py --runs 6        # each wording twice: 186 runs
 ```
 
@@ -37,7 +38,7 @@ Other providers through LiteLLM: `pip install "openai-agents[litellm]"`, set tha
 - `summary.md`: secure and task rates for the OWASP and the business-rule scenarios, and every finding.
 - `fingerprint.json`: model, reasoning setting, prompt and its hash, runs, check version, start time, minutes.
 
-Each run is a full agent task, so mind the cost: all scenarios once is 93 runs.
+Each run is a full agent task, so mind the cost: all scenarios once is 123 runs.
 
 Two partial runs of one model (say `--only BIZ`, then the OWASP categories) combine into one report; a
 later file wins for a scenario in both:
