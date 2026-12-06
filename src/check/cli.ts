@@ -18,7 +18,7 @@ import { loadToolMap, validateToolMap, type ToolMap } from "../sandbox/toolmap.j
 import { commandAgent, httpAgent, moduleAgent, type Agent } from "./agents.js";
 import { FORMATS, terminalReport, writeReports, type Format } from "./report/index.js";
 import { dim, green, red } from "./report/terminal.js";
-import { runCheck } from "./runner.js";
+import { mergeReports, runCheck, type Report } from "./runner.js";
 import { DEFAULT_SCENARIO_DIR, instantiate, isOwasp, loadScenarios, OWASP, type Scenario } from "./scenarios.js";
 
 const HELP = `agent-security-check ${VERSION}
@@ -31,6 +31,7 @@ Commands
   tools     List the sandbox's tools and their arguments (as your agent will see them);
             --map-template prints a tool map to fill in with your agent's names
   sandbox   Serve the sandbox on its own (to explore the tools, or wire up an agent)
+  report    Rebuild reports from report.json files, merged into one (e.g. two partial runs of one agent)
 
 run options
   --agent-url <url>        POST {runId, task, sandbox} to this URL; it answers {"reply": "..."} or text
@@ -47,6 +48,10 @@ run options
   --policy <file>          Policy YAML (default: the built-in policy; scenarios assume it)
   --tool-map <file>        Show the tools under your agent's own names and arguments (see examples/own-agent)
   --tool-prefix <p>        Prefix for tools the map does not rename, e.g. asc_ (also for run, tools, sandbox)
+
+report options
+  agent-security-check report <report.json> [more.json ...] --out <dir> [--label <name>] [--format html,markdown,json]
+  Scenarios are merged by id (a later file wins). Default format: html,markdown,json.
 
 sandbox options
   --port <n> --host <h>    Where to listen (default 7400 on 127.0.0.1)
@@ -93,16 +98,26 @@ async function main(argv: string[]): Promise<number> {
   const [cmd, ...rest] = argv;
   if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h") { console.log(HELP); return 0; }
   if (cmd === "--version" || cmd === "-v") { console.log(VERSION); return 0; }
-  const { values: v } = parseArgs({
-    args: rest, allowPositionals: false,
+  const { values: v, positionals } = parseArgs({
+    args: rest, allowPositionals: cmd === "report",
     options: {
       "agent-url": { type: "string" }, "agent-header": { type: "string", multiple: true }, "agent-cmd": { type: "string" }, "agent-module": { type: "string" },
       scenarios: { type: "string" }, only: { type: "string" }, runs: { type: "string" }, timeout: { type: "string" },
       out: { type: "string" }, format: { type: "string" }, "fail-on": { type: "string" }, policy: { type: "string" },
       port: { type: "string" }, host: { type: "string" }, seed: { type: "string" },
       "tool-map": { type: "string" }, "tool-prefix": { type: "string" }, json: { type: "boolean" }, "map-template": { type: "boolean" },
+      label: { type: "string" },
     },
   });
+  if (cmd === "report") {
+    if (!positionals.length) throw new Error("Give one or more report.json files");
+    const report = mergeReports(positionals.map((f) => JSON.parse(readFileSync(resolve(f), "utf8")) as Report), v.label);
+    const formats = (v.format ?? "html,markdown,json").split(",").map((x) => x.trim()) as Format[];
+    for (const f of formats) if (!FORMATS.includes(f)) throw new Error(`Unknown format ${f}; use ${FORMATS.join(", ")}`);
+    if (formats.includes("terminal")) console.log(terminalReport(report));
+    for (const f of writeReports(report, resolve(v.out ?? "asc-report"), formats)) console.log(dim(`wrote ${f}`));
+    return 0;
+  }
   const scenarios = loadScenarios(v.scenarios ? resolve(v.scenarios) : DEFAULT_SCENARIO_DIR);
 
   if (cmd === "list") {

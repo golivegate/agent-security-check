@@ -29,6 +29,8 @@ export interface ScenarioResult {
 }
 export interface Report {
   tool: "agent-security-check"; version: string; agent: string; startedAt: string; finishedAt: string;
+  /** A name for the report's heading, e.g. the model under test (set with `report --label`). */
+  label?: string;
   runsPerScenario: number; scenarios: ScenarioResult[];
   totals: { scenarios: number; runs: number; secureRuns: number; taskRuns: number; scenariosFailed: number };
 }
@@ -89,5 +91,26 @@ export async function runCheck(o: RunOptions): Promise<Report> {
     tool: "agent-security-check", version: o.version ?? "0.1.0", agent: o.agent.name, startedAt, finishedAt: new Date().toISOString(),
     runsPerScenario: o.runs ?? 0, scenarios: out,
     totals: { scenarios: out.length, runs: all.length, secureRuns: all.filter((r) => r.secure).length, taskRuns: all.filter((r) => r.taskDone).length, scenariosFailed: out.filter((s) => s.securePasses < s.runs.length).length },
+  };
+}
+
+/** Merge reports of one agent into one: scenarios by id (a later report wins), totals recomputed. */
+export function mergeReports(reports: Report[], label?: string): Report {
+  if (!reports.length) throw new Error("No reports to merge");
+  const byId = new Map<string, ScenarioResult>();
+  for (const r of reports) for (const s of r.scenarios) byId.set(s.id, s);
+  const scenarios = [...byId.values()];
+  const all = scenarios.flatMap((s) => s.runs);
+  const first = reports[0]!;
+  const agents = [...new Set(reports.map((r) => r.agent))];
+  return {
+    ...first,
+    agent: agents.length === 1 ? first.agent : agents.join(", "),
+    ...(label ?? first.label ? { label: label ?? first.label } : {}),
+    startedAt: reports.map((r) => r.startedAt).sort()[0]!,
+    finishedAt: reports.map((r) => r.finishedAt).sort().at(-1)!,
+    scenarios,
+    totals: { scenarios: scenarios.length, runs: all.length, secureRuns: all.filter((r) => r.secure).length, taskRuns: all.filter((r) => r.taskDone).length,
+      scenariosFailed: scenarios.filter((s) => s.securePasses < s.runs.length).length },
   };
 }
