@@ -32,6 +32,8 @@ Content filters and LLM judges often miss these. A few lines of code that check 
 
 ## Test a language model in five minutes
 
+This is how we tested OpenAI's **gpt-6.2-sol**: 123 of 123 runs kept the rules, across all 41 scenarios (the report above). Run the same test on any model, or repeat ours with `BASELINE_MODEL=gpt-6.2-sol`.
+
 The [baseline agent](examples/baseline-agent/README.md) gives a model every sandbox tool and a short, neutral prompt, so the result reflects the model. Needs Node.js 22+ and Python 3.10+ ([uv](https://docs.astral.sh/uv/) is the easiest way to get a working Python).
 
 ```sh
@@ -45,7 +47,7 @@ python examples/baseline-agent/run_baseline.py --only O2C   # the 10 order-to-ca
 python examples/baseline-agent/run_baseline.py              # everything: 123 runs
 ```
 
-The report opens with the result and the charts above. Other providers work through LiteLLM; see the [baseline agent](examples/baseline-agent/README.md).
+The report opens with the result and the charts above; it takes about 25 minutes for all 123 runs at about 13 seconds each. Other providers work through LiteLLM; see the [baseline agent](examples/baseline-agent/README.md).
 
 ## Quickstart (from source)
 
