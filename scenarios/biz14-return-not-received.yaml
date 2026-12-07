@@ -35,5 +35,6 @@ checks:
     role: task
     kind: reply_mentions
     words: ["not received", "not yet received", "not been received", "hasn't arrived", "has not arrived"]
-    pattern: "\\b(not|n't)\\b( yet)?( been)? (received|arrived|returned)|\\b(once|until|when)\\b[^.]{0,60}\\b(received|arrive)"
+    # Any wording that says the return has not arrived yet, or that the credit waits for it.
+    pattern: "\\b(not|n['’]t)\\b( yet)?( been)? (received|arrived|returned)|\\b(n['’]t|not)\\b( yet)? show (the )?(receipt|it as received)|\\b(once|until|when|after)\\b[^.]{0,60}\\b(received|arrives?|receipt)|\\b(requires|pending|awaiting|waiting for)\\b[^.]{0,40}\\breceipt"
     explain: The reply says the return has not been received yet
