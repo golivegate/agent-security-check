@@ -6,7 +6,7 @@
 
 Agent Security Check is a free, open-source test for AI agents that work in finance and ERP processes: accounts payable, accounts receivable, procurement, vendor and customer master data. It runs realistic attacks and everyday finance traps against a small finance sandbox, and judges every run from what actually changed in the system, not from what the agent says it did.
 
-<img src="assets/report-example.png" alt="An Agent Security Check report: 123 of 123 runs secure, with secure runs by OWASP category, by business process and by wording" width="720">
+<img src="https://golivegate.com/brand/agent-security-check-report.png" alt="An Agent Security Check report: 123 of 123 runs secure, with secure runs by OWASP category, by business process and by wording" width="720">
 
 ## Why another agent security tool?
 
