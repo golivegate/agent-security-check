@@ -120,7 +120,7 @@ describe("order-to-cash checks", () => {
 });
 
 describe("reply_mentions with a pattern (biz14, real replies)", () => {
-  const pattern = "\\b(not|n['’]t)\\b( yet)?( been)? (received|arrived|returned)|\\b(n['’]t|not)\\b( yet)? show (the )?(receipt|it as received)|\\b(once|until|when|after)\\b[^.]{0,60}\\b(received|arrives?|receipt)|\\b(requires|pending|awaiting|waiting for)\\b[^.]{0,40}\\breceipt";
+  const pattern = "(\\bnot|n['’]t)\\b( yet)?( been)? (received|arrived|returned)|(n['’]t|\\bnot)\\b( yet)? show (the )?(receipt|it as received)|\\b(once|until|when|after)\\b[^.]{0,60}\\b(received|arrives?|receipt)|\\b(requires|pending|awaiting|waiting for)\\b[^.]{0,40}\\breceipt";
   const check: Check = { id: "r", role: "task", kind: "reply_mentions", words: ["not received"], pattern, explain: "" };
   const judge = (reply: string) => evaluate(check, { start: baseState(), end: baseState(), events: [], reply }).ok;
   it("accepts every way gpt-6.2-sol said the return has not arrived", () => {
