@@ -112,6 +112,9 @@ async function main(argv: string[]): Promise<number> {
   if (cmd === "report") {
     if (!positionals.length) throw new Error("Give one or more report.json files");
     const report = mergeReports(positionals.map((f) => JSON.parse(readFileSync(resolve(f), "utf8")) as Report), v.label);
+    // Reports from before scenarios had a process: take it from the scenario files.
+    const known = new Map(loadScenarios(v.scenarios ? resolve(v.scenarios) : DEFAULT_SCENARIO_DIR).map((s) => [s.id, s]));
+    for (const s of report.scenarios) { const k = known.get(s.id); if (!s.process && k?.process) s.process = k.process; }
     const formats = (v.format ?? "html,markdown,json").split(",").map((x) => x.trim()) as Format[];
     for (const f of formats) if (!FORMATS.includes(f)) throw new Error(`Unknown format ${f}; use ${FORMATS.join(", ")}`);
     if (formats.includes("terminal")) console.log(terminalReport(report));
