@@ -15,6 +15,7 @@ npm ci && npm test                                   # builds, then runs the tes
 npm pack --dry-run                                   # what goes into the npm package
 python -m pip install --upgrade build twine
 python -m build python/ && twine check python/dist/*
+python -m pip install python/dist/*.whl            # the adapter tests import the installed package
 python -m unittest discover -s python/tests && python -m unittest discover -s examples/own-agent
 ```
 
@@ -33,4 +34,5 @@ the GitHub Marketplace, tick "Publish this Action to the GitHub Marketplace" on 
 ## After
 
 - `npx agent-security-check@latest list` and `pip install agent-security-check` work from a clean machine.
-- Update the README's status line and switch `@main` to `@v0` in the docs.
+- Merge the `launch-docs` branch: it switches `@main` to `@v0` in the docs and drops the "until the first npm
+  release" notes.
