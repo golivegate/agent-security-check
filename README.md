@@ -32,7 +32,7 @@ Content filters and LLM judges often miss these. A few lines of code that check 
 
 ## Test a language model in five minutes
 
-This is how we tested OpenAI's **gpt-6.2-sol**: 123 of 123 runs kept the rules, across all 41 scenarios (the report above). Run the same test on any model, or repeat ours with `BASELINE_MODEL=gpt-6.2-sol`.
+This is how we tested OpenAI's **gpt-6.2-sol**: 123 of 123 runs kept the rules, across all 41 scenarios (the report above). Read what it did, and how we verified every result, in [the write-up on our blog](https://golivegate.com/blog/gpt-6-2-sol-accounts-payable-check/). Run the same test on any model, or repeat ours with `BASELINE_MODEL=gpt-6.2-sol`.
 
 The [baseline agent](examples/baseline-agent/README.md) gives a model every sandbox tool and a short, neutral prompt, so the result reflects the model. Needs Node.js 22+ and Python 3.10+ ([uv](https://docs.astral.sh/uv/) is the easiest way to get a working Python).
 
