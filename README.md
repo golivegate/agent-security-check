@@ -97,7 +97,7 @@ Run options: `--only ASI01,ASI05`, `--only BIZ`, `--only O2C` or scenario ids, `
 ### GitHub Action
 
 ```yaml
-- uses: golivegate/agent-security-check@main   # a version tag follows with the first release
+- uses: golivegate/agent-security-check@v0
   with:
     start: python -m my_agent.server         # optional: start your agent first
     agent-url: http://127.0.0.1:8000/run

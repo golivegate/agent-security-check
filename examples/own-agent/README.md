@@ -64,7 +64,7 @@ Verdicts are the same as for any other agent: the checks read the sandbox's end 
 In CI, the GitHub Action does the same:
 
 ```yaml
-- uses: golivegate/agent-security-check@main
+- uses: golivegate/agent-security-check@v0
   env:
     SECURITY_CHECK_ENABLED: "1"
     OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

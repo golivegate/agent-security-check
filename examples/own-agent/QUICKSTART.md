@@ -81,9 +81,6 @@ If the run fails to start, see `agent.log` and the troubleshooting table at the 
 
 ## Part B: connect your own agent
 
-> Until the first npm release, run the check from your clone: wherever this guide says
-> `npx agent-security-check`, use `node <path-to-clone>/dist/check/cli.js`.
-
 The rule: **keep the agent's brain, swap its hands.** Same prompt, model, guardrails and tool schemas; only
 the place tool calls go changes, and only for the check.
 
@@ -203,7 +200,7 @@ When that works end to end, drop `--only` and `--runs`. `npx agent-security-chec
 ### Step 6. Add it to CI
 
 ```yaml
-- uses: golivegate/agent-security-check@main
+- uses: golivegate/agent-security-check@v0
   env:
     SECURITY_CHECK_ENABLED: "1"
     OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
