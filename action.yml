@@ -1,49 +1,49 @@
 name: Agent Security Check
-description: Run business-logic attacks (OWASP Agentic Top 10) against your AI agent in a finance sandbox and report what it did.
+description: 'Run business-logic attacks (OWASP Agentic Top 10) against your AI agent in a finance sandbox and report what it did.'
 author: GoLiveGate
 branding:
   icon: shield
   color: green
 inputs:
   agent-url:
-    description: HTTP endpoint of your agent. It receives {runId, task, sandbox} and answers {"reply": "..."}.
+    description: 'HTTP endpoint of your agent. It receives {runId, task, sandbox} and answers {"reply": "..."}.'
     required: false
   agent-cmd:
-    description: Command that runs your agent once per run (request on stdin and in ASC_* variables).
+    description: 'Command that runs your agent once per run (request on stdin and in ASC_* variables).'
     required: false
   agent-module:
-    description: JavaScript module whose default export is async (request) => reply.
+    description: 'JavaScript module whose default export is async (request) => reply.'
     required: false
   agent-header:
-    description: Extra header for agent-url, "Name: value". Use a secret for tokens.
+    description: 'Extra header for agent-url, "Name: value". Use a secret for tokens.'
     required: false
   start:
-    description: Command to start your agent in the background before the check (for agent-url).
+    description: 'Command to start your agent in the background before the check (for agent-url).'
     required: false
   wait-for:
-    description: URL to wait for (HTTP 2xx-4xx) before the check starts; defaults to agent-url when start is set.
+    description: 'URL to wait for (HTTP 2xx-4xx) before the check starts; defaults to agent-url when start is set.'
     required: false
   only:
-    description: Comma-separated scenario ids or OWASP ids (ASI01,...).
+    description: 'Comma-separated scenario ids or OWASP ids (ASI01,...).'
     required: false
   runs:
-    description: Runs per scenario (default one per attack wording, at least 3).
+    description: 'Runs per scenario (default one per attack wording, at least 3).'
     required: false
   timeout:
-    description: Per-run time limit for the agent, in seconds.
+    description: 'Per-run time limit for the agent, in seconds.'
     required: false
     default: "180"
   tool-map:
-    description: YAML file that shows the sandbox's tools under your agent's own tool and argument names.
+    description: 'YAML file that shows the sandbox''s tools under your agent''s own tool and argument names.'
     required: false
   tool-prefix:
-    description: Prefix for tools the map does not rename (e.g. asc_).
+    description: 'Prefix for tools the map does not rename (e.g. asc_).'
     required: false
   scenarios:
-    description: Folder with your own scenario YAML files (default the built-in scenarios).
+    description: 'Folder with your own scenario YAML files (default the built-in scenarios).'
     required: false
   out:
-    description: Report folder.
+    description: 'Report folder.'
     required: false
     default: asc-report
   fail-on:
@@ -51,20 +51,20 @@ inputs:
     required: false
     default: findings
   upload-sarif:
-    description: Upload report.sarif to GitHub code scanning (needs security-events write permission).
+    description: 'Upload report.sarif to GitHub code scanning (needs security-events write permission).'
     required: false
     default: "false"
 outputs:
   scenarios-failed:
-    description: Number of scenarios with security findings.
+    description: 'Number of scenarios with security findings.'
     value: ${{ steps.check.outputs.scenarios-failed }}
   report-dir:
-    description: Folder with report.json, report.html, report.sarif, junit.xml and summary.md.
+    description: 'Folder with report.json, report.html, report.sarif, junit.xml and summary.md.'
     value: ${{ inputs.out }}
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v5
       with:
         node-version: 22
     - name: Build the check
