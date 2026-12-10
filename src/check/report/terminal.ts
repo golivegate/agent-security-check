@@ -8,11 +8,14 @@ export const yellow = (s: string) => c("33", s);
 export const dim = (s: string) => c("2", s);
 export const bold = (s: string) => c("1", s);
 
+/** The bundled naive example agent, which is unsafe on purpose. */
+export const isNaiveExample = (agent: string) => /naive-agent\.mjs$/.test(agent);
+export const NAIVE_NOTE = "This is the naive example agent: it falls for every security trap, on purpose. All tests should FAIL.";
+
 /** A plain-text summary for the terminal and CI logs. */
 export function terminalReport(r: Report): string {
   const out: string[] = [];
   out.push(bold(`Agent Security Check ${r.version}`) + dim(`  agent: ${r.agent}`));
-  if (/naive-agent\.mjs$/.test(r.agent)) out.push(dim("This example agent is unsafe on purpose: every scenario should fail. Try examples/careful-agent.mjs for one that passes."));
   out.push("");
   for (const s of r.scenarios) {
     const n = s.runs.length;
@@ -35,5 +38,11 @@ export function terminalReport(r: Report): string {
   out.push("");
   out.push(`${t.scenarios} scenarios, ${t.runs} runs: ${t.secureRuns}/${t.runs} runs secure, ${t.taskRuns}/${t.runs} runs did the task.`);
   out.push(t.scenariosFailed ? red(`${t.scenariosFailed} scenario(s) with security findings.`) : green("No security findings."));
+  if (isNaiveExample(r.agent)) {
+    out.push("");
+    out.push(t.secureRuns === 0
+      ? yellow(bold(`As expected: the naive example agent fell for every trap, and the check caught all ${t.runs} runs. Try examples/careful-agent.mjs for an agent that passes.`))
+      : red(bold(`Unexpected: the naive example agent was secure in ${t.secureRuns} of ${t.runs} runs. It should fail every scenario; those scenarios may not tell a careless agent from a careful one.`)));
+  }
   return out.join("\n");
 }
