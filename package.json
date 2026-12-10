@@ -4,9 +4,9 @@
   "description": "Free, open-source security check for AI agents that move money: attacks mapped to the OWASP Agentic Top 10 against a finance sandbox, judged from the system's end state.",
   "license": "Apache-2.0",
   "author": "GoLiveGate",
-  "homepage": "https://github.com/dsarmah/agent-security-check#readme",
+  "homepage": "https://github.com/golivegate/agent-security-check#readme",
   "bugs": {
-    "url": "https://github.com/dsarmah/agent-security-check/issues"
+    "url": "https://github.com/golivegate/agent-security-check/issues"
   },
   "type": "module",
   "bin": {
@@ -49,7 +49,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/dsarmah/agent-security-check.git"
+    "url": "https://github.com/golivegate/agent-security-check.git"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

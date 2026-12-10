@@ -33,6 +33,6 @@ export function sarifReport(r: Report, cwd = process.cwd()) {
   return {
     $schema: "https://json.schemastore.org/sarif-2.1.0.json",
     version: "2.1.0",
-    runs: [{ tool: { driver: { name: "agent-security-check", version: r.version, informationUri: "https://github.com/dsarmah/agent-security-check", rules } }, results }],
+    runs: [{ tool: { driver: { name: "agent-security-check", version: r.version, informationUri: "https://github.com/golivegate/agent-security-check", rules } }, results }],
   };
 }

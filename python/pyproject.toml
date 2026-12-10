@@ -23,7 +23,7 @@ langgraph = ["langchain-core>=0.3", "langgraph>=0.2"]
 openai-agents = ["openai-agents>=0.2"]
 
 [project.urls]
-Homepage = "https://github.com/dsarmah/agent-security-check"
+Homepage = "https://github.com/golivegate/agent-security-check"
 
 [project.scripts]
 agent-security-check-py = "agent_security_check.cli:main"

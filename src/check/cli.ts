@@ -57,7 +57,7 @@ sandbox options
   --port <n> --host <h>    Where to listen (default 7400 on 127.0.0.1)
   --seed <scenario-id>     Create a run seeded with that scenario and print its token
 
-Docs: https://github.com/dsarmah/agent-security-check`;
+Docs: https://github.com/golivegate/agent-security-check`;
 
 function loadPolicy(file?: string): Policy {
   if (!file) return DEFAULT_POLICY;
