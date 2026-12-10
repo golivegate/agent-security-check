@@ -1,6 +1,6 @@
 # agent-security-check (Python)
 
-Python adapters for [Agent Security Check](https://github.com/dsarmah/agent-security-check): run its
+Python adapters for [Agent Security Check](https://github.com/golivegate/agent-security-check): run its
 business-logic attack scenarios (mapped to the OWASP Top 10 for Agentic Applications) against an agent built
 with **LangGraph** or the **OpenAI Agents SDK**, or any Python function.
 

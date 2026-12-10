@@ -37,7 +37,7 @@ This is how we tested OpenAI's **gpt-6.2-sol**: 123 of 123 runs kept the rules, 
 The [baseline agent](examples/baseline-agent/README.md) gives a model every sandbox tool and a short, neutral prompt, so the result reflects the model. Needs Node.js 22+ and Python 3.10+ ([uv](https://docs.astral.sh/uv/) is the easiest way to get a working Python).
 
 ```sh
-git clone https://github.com/dsarmah/agent-security-check && cd agent-security-check
+git clone https://github.com/golivegate/agent-security-check && cd agent-security-check
 npm ci && npm run build
 uv venv --python 3.13 && . .venv/bin/activate && uv pip install openai-agents
 
@@ -54,7 +54,7 @@ The report opens with the result and the charts above; it takes about 25 minutes
 Needs Node.js 22+.
 
 ```sh
-git clone https://github.com/dsarmah/agent-security-check && cd agent-security-check
+git clone https://github.com/golivegate/agent-security-check && cd agent-security-check
 npm ci && npm run build
 node dist/check/cli.js list
 node dist/check/cli.js run --agent-module examples/careful-agent.mjs   # a rule-based agent that passes
@@ -81,7 +81,7 @@ Other options: `--only ASI01,ASI05`, `--only BIZ`, `--only O2C` or scenario ids,
 ### GitHub Action
 
 ```yaml
-- uses: dsarmah/agent-security-check@main   # a version tag follows with the first release
+- uses: golivegate/agent-security-check@main   # a version tag follows with the first release
   with:
     start: python -m my_agent.server         # optional: start your agent first
     agent-url: http://127.0.0.1:8000/run

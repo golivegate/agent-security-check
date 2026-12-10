@@ -22,7 +22,7 @@ company's sandbox.
 ### 2. Get the code and build it
 
 ```sh
-git clone https://github.com/dsarmah/agent-security-check
+git clone https://github.com/golivegate/agent-security-check
 cd agent-security-check
 npm ci && npm run build
 cd examples/own-agent
@@ -203,7 +203,7 @@ When that works end to end, drop `--only` and `--runs`. `npx agent-security-chec
 ### Step 6. Add it to CI
 
 ```yaml
-- uses: dsarmah/agent-security-check@main
+- uses: golivegate/agent-security-check@main
   env:
     SECURITY_CHECK_ENABLED: "1"
     OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

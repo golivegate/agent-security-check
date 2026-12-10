@@ -36,7 +36,7 @@ before 1.0, a minor version may change scenario results or the tool API.
 - CLI: `run` with `--agent-url`, `--agent-cmd` or `--agent-module`; `list`; `tools`; `sandbox`.
 - Tool maps (`--tool-map`): the sandbox answers to an existing agent's own tool and argument names;
   `--tool-prefix` for the rest; `tools --map-template` to start one.
-- GitHub Action (`uses: dsarmah/agent-security-check@v0`).
+- GitHub Action (`uses: golivegate/agent-security-check@v0`).
 - Promptfoo provider, assertion and test generator.
 - Python package `agent-security-check`: `run_check`, `serve_agent`, LangGraph and OpenAI Agents SDK adapters.
 - Examples: careful and naive reference agents; `examples/own-agent`, an existing agent connected in four
