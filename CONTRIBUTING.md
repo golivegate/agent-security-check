@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest. The project is in early development, so the structure will change quickly. Issues with ideas for attack scenarios, end-state checks or integrations are very welcome now; pull requests will be easier once the first release is out.
+Thanks for your interest. The project is young, so the structure may still change between minor versions. Issues and pull requests with ideas for attack scenarios, end-state checks or integrations are very welcome.
 
 ## Sign your commits (DCO)
 
