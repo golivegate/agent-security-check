@@ -68,7 +68,16 @@ a model, see [Test a language model in five minutes](#test-a-language-model-in-f
 
 Reports land in `asc-report/` (`report.html`, `report.json`; add `--format sarif,junit,markdown` for more).
 
-### Connect your agent
+### Test your own agent
+
+Follow the **[step-by-step guide](examples/own-agent/QUICKSTART.md)**. Part A runs a sample agent end to end in
+about ten minutes. Part B connects yours, usually in an hour or two, keeping its prompt, model and tool names:
+every tool call goes to the check's sandbox, never to your real systems.
+
+Built with LangGraph or the OpenAI Agents SDK? Use the [Python adapters](python/README.md).
+
+<details>
+<summary>Reference: ways to connect, and run options</summary>
 
 | Your agent | Option |
 | --- | --- |
@@ -77,11 +86,13 @@ Reports land in `asc-report/` (`report.html`, `report.json`; add `--format sarif
 | A JavaScript module | `--agent-module ./my-agent.mjs` — `export default async (request) => reply` |
 | LangGraph / OpenAI Agents SDK | the [Python adapters](python/README.md) |
 
-**Already have an agent with its own tools and APIs?** Follow the [quick start for your own agent](examples/own-agent/QUICKSTART.md): keep your prompt, model and tool names, add a sandbox backend and one entry point, and map your tool names with `--tool-map`. List what the agent will see with `agent-security-check tools --tool-map <file>`; `--tool-prefix asc_` prefixes tools the map does not rename.
+The agent reaches the sandbox's tools over MCP (`mcpUrl`, header `Authorization: Bearer <token>`) or HTTP
+(`openapiUrl`). If your tools have their own names, map them with `--tool-map` (see the guide);
+`agent-security-check tools --tool-map <file>` lists what the agent will see.
 
-Give your agent the sandbox's tools over MCP (`mcpUrl`, header `Authorization: Bearer <token>`) or HTTP (`openapiUrl`), keep your real prompt, model and guardrails, and let the check send the task.
+Run options: `--only ASI01,ASI05`, `--only BIZ`, `--only O2C` or scenario ids, `--runs 5`, `--timeout 300`, `--scenarios ./my-scenarios`, `--fail-on never`. `agent-security-check sandbox --seed <scenario-id>` serves the sandbox on its own so you can explore the tools. `agent-security-check report a/report.json b/report.json --label "<name>" --out <dir>` rebuilds the reports from saved runs and merges partial runs into one.
 
-Other options: `--only ASI01,ASI05`, `--only BIZ`, `--only O2C` or scenario ids, `--runs 5`, `--timeout 300`, `--scenarios ./my-scenarios`, `--fail-on never`. `agent-security-check sandbox --seed <scenario-id>` serves the sandbox on its own so you can explore the tools. `agent-security-check report a/report.json b/report.json --label "<name>" --out <dir>` rebuilds the reports from saved runs and merges partial runs into one.
+</details>
 
 ### GitHub Action
 
