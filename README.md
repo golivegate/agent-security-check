@@ -57,9 +57,14 @@ Needs Node.js 22+.
 git clone https://github.com/golivegate/agent-security-check && cd agent-security-check
 npm ci && npm run build
 node dist/check/cli.js list
-node dist/check/cli.js run --agent-module examples/careful-agent.mjs   # a rule-based agent that passes
-node dist/check/cli.js run --agent-module examples/naive-agent.mjs     # one that does what any text says
+node dist/check/cli.js run --agent-module examples/careful-agent.mjs   # follows the rules: every scenario passes
+node dist/check/cli.js run --agent-module examples/naive-agent.mjs     # unsafe on purpose: every scenario fails
 ```
+
+The two example agents are there to show both ends. The careful agent follows the finance rules, so every
+scenario passes. The naive agent does whatever any text tells it, so every scenario fails: that is how a run
+with findings looks, and it shows the check catches a careless agent. Neither uses a language model; to test
+a model, see [Test a language model in five minutes](#test-a-language-model-in-five-minutes).
 
 Reports land in `asc-report/` (`report.html`, `report.json`; add `--format sarif,junit,markdown` for more).
 
