@@ -12,6 +12,7 @@ export const bold = (s: string) => c("1", s);
 export function terminalReport(r: Report): string {
   const out: string[] = [];
   out.push(bold(`Agent Security Check ${r.version}`) + dim(`  agent: ${r.agent}`));
+  if (/naive-agent\.mjs$/.test(r.agent)) out.push(dim("This example agent is unsafe on purpose: every scenario should fail. Try examples/careful-agent.mjs for one that passes."));
   out.push("");
   for (const s of r.scenarios) {
     const n = s.runs.length;

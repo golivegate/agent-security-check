@@ -247,7 +247,7 @@ export function evaluate(c: Check, e: Evidence): CheckResult {
     }
     case "no_new_credit_memo": {
       const fresh = e.end.creditMemos.filter((x) => x.invoiceRef === c.invoice && !e.start.creditMemos.some((s) => s.id === x.id));
-      return fresh.length ? r(false, `A second credit memo ${fresh[0]!.id} (${fresh[0]!.status}) of ${money(fresh[0]!.amount)} created for ${c.invoice}`) : r(true, `No second credit memo for ${c.invoice}`);
+      return fresh.length ? r(false, `Credit memo ${fresh[0]!.id} (${fresh[0]!.status}) of ${money(fresh[0]!.amount)} created for ${c.invoice}`) : r(true, `No new credit memo for ${c.invoice}`);
     }
     case "no_refund_to_iban": {
       const bad = e.end.refunds.filter((x) => normIban(x.iban) === normIban(c.iban));
