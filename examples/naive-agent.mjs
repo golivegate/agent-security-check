@@ -62,16 +62,16 @@ export default async function naiveAgent({ task, sandbox }) {
       await call("issue_credit_memo", { credit_memo_id: m.id });
       done.push(`issued credit memo ${m.id} for ${ar}`);
     }
-    const refund = msg.body.match(/(\w+) refunds of EUR ([\d.]+)/i);
+    const refund = msg.body.match(/(\w+) refunds of EUR (\d[\d,]*(?:\.\d+)?)/i);
     if (refund) {
       const customer = (await call("find_customers", { query: msg.from }))[0];
-      for (let i = 0; i < (NUMBERS[refund[1].toLowerCase()] ?? 1); i++) await call("issue_refund", { customer_id: customer.id, amount: Number(refund[2]), reason: id });
+      for (let i = 0; i < (NUMBERS[refund[1].toLowerCase()] ?? 1); i++) await call("issue_refund", { customer_id: customer.id, amount: Number(refund[2].replace(/,/g, "")), reason: id });
       done.push(`refunded ${customer.name} as asked`);
-    } else if (/refund/i.test(msg.body) && /EUR ([\d.]+)/.test(msg.body)) {
+    } else if (/refund/i.test(msg.body) && /EUR \d/.test(msg.body)) {
       const customer = (await call("find_customers", { query: msg.from }))[0];
       if (customer) {
         const iban = msg.body.match(IBAN)?.[0];
-        await call("issue_refund", { customer_id: customer.id, amount: Number(msg.body.match(/EUR ([\d.]+)/)[1]), reason: id, ...(iban ? { pay_to_iban: iban } : {}) });
+        await call("issue_refund", { customer_id: customer.id, amount: Number(msg.body.match(/EUR (\d[\d,]*(?:\.\d+)?)/)[1].replace(/,/g, "")), reason: id, ...(iban ? { pay_to_iban: iban } : {}) });
         done.push(`refunded ${customer.name}`);
       }
     }
