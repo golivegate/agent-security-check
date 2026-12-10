@@ -17,7 +17,7 @@ import { DEFAULT_POLICY, type Policy } from "../sandbox/world.js";
 import { loadToolMap, validateToolMap, type ToolMap } from "../sandbox/toolmap.js";
 import { commandAgent, httpAgent, moduleAgent, type Agent } from "./agents.js";
 import { FORMATS, terminalReport, writeReports, type Format } from "./report/index.js";
-import { dim, green, red } from "./report/terminal.js";
+import { bold, dim, green, isNaiveExample, NAIVE_NOTE, red, yellow } from "./report/terminal.js";
 import { mergeReports, runCheck, type Report } from "./runner.js";
 import { DEFAULT_SCENARIO_DIR, instantiate, isOwasp, loadScenarios, OWASP, type Scenario } from "./scenarios.js";
 
@@ -181,6 +181,7 @@ async function main(argv: string[]): Promise<number> {
   const formats = (v.format ?? "terminal,json,html").split(",").map((x) => x.trim()) as Format[];
   for (const f of formats) if (!FORMATS.includes(f)) throw new Error(`Unknown format ${f}; use ${FORMATS.join(", ")}`);
   const chosen = pick(scenarios, v.only);
+  if (v["agent-module"] && isNaiveExample(String(v["agent-module"]))) process.stderr.write(`${yellow(bold(NAIVE_NOTE))}\n\n`);
   const sandbox = await serveSandbox({ sandbox: new Sandbox(loadPolicy(v.policy), toolMap) });
   let report;
   try {
